@@ -49,12 +49,15 @@ func IPv6ModeFormsAddresses(m proto.Mode6) bool {
 	return m == proto.Mode6SLAAC || m == proto.Mode6Auto
 }
 
-// IPv6IIDs is every `ipv6_iid` value, derived from proto.IIDMode like IPv6Modes (#1032).
+// IPv6IIDs is every `ipv6_iid` value, derived from proto.IIDMode like IPv6Modes (#1032); the token mode is the
+// per-endpoint `ipv6_token` driver option's and no network value (#1456).
 func IPv6IIDs() []string {
 	all := proto.AllIIDModes()
 	out := make([]string, 0, len(all))
 	for _, m := range all {
-		out = append(out, m.String())
+		if m != proto.IIDModeToken {
+			out = append(out, m.String())
+		}
 	}
 	return out
 }
@@ -64,6 +67,11 @@ func IPv6IIDs() []string {
 func ParseIPv6IID(v string) (proto.IIDMode, error) {
 	if v == "" {
 		return proto.IIDModeEUI64, nil
+	}
+	if v == proto.IIDModeToken.String() {
+		return proto.IIDModeEUI64, fmt.Errorf("ipv6_iid %q is not a network value: a token is one container's, so "+
+			"set it with the ipv6_token driver option of that container's endpoint. ipv6_iid is one of %s (#1456)",
+			v, strings.Join(IPv6IIDs(), ", "))
 	}
 	for _, m := range proto.AllIIDModes() {
 		if m.String() == v {

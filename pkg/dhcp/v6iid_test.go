@@ -21,10 +21,15 @@ var (
 )
 
 func TestParseIPv6IID_IsTheLibrarysOwnEnumeration(t *testing.T) {
-	want := proto.AllIIDModes()
+	var want []proto.IIDMode
+	for _, m := range proto.AllIIDModes() {
+		if m != proto.IIDModeToken {
+			want = append(want, m)
+		}
+	}
 	got := IPv6IIDs()
 	if len(got) != len(want) {
-		t.Fatalf("IPv6IIDs() = %v, want one spelling per proto.AllIIDModes() entry %v (#1032)", got, want)
+		t.Fatalf("IPv6IIDs() = %v, want one spelling per proto.AllIIDModes() entry but the token %v (#1032, #1456)", got, want)
 	}
 	for i, m := range want {
 		if got[i] != m.String() {
@@ -33,6 +38,23 @@ func TestParseIPv6IID_IsTheLibrarysOwnEnumeration(t *testing.T) {
 		parsed, err := ParseIPv6IID(m.String())
 		if err != nil || parsed != m {
 			t.Errorf("ParseIPv6IID(%q) = %v, %v, want %v", m.String(), parsed, err, m)
+		}
+	}
+}
+
+func TestParseIPv6IID_RefusesTheTokenModeAndNamesTheDriverOption(t *testing.T) {
+	_, err := ParseIPv6IID(proto.IIDModeToken.String())
+	if err == nil {
+		t.Fatal("ipv6_iid=token was accepted: a network-wide token gives every container one address (#1456)")
+	}
+	for _, want := range []string{"ipv6_token", "driver option", "eui64", "stable-privacy"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal %q does not name %q", err, want)
+		}
+	}
+	for _, v := range IPv6IIDs() {
+		if v == proto.IIDModeToken.String() {
+			t.Errorf("IPv6IIDs() lists %q, the value ParseIPv6IID refuses", v)
 		}
 	}
 }
