@@ -120,7 +120,7 @@ func (p *Plugin) applyEndpointIPv6Token(ctx context.Context, r CreateEndpointReq
 }
 
 // claimIPv6Token inserts the claim unless another endpoint holds the token on the network, in one step under p.mu so
-// two concurrent creates cannot both pass; holder is that other endpoint.
+// two concurrent creates cannot both pass; holder is that other endpoint (#1456).
 func (p *Plugin) claimIPv6Token(endpointID string, c ipv6TokenClaim) (holder string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -167,7 +167,7 @@ func storedIPv6TokenOptions(ctr dContainer.InspectResponse, endpointID string) m
 }
 
 // recoveredIPv6Token puts a recovered endpoint's token in opts and restores its claim, both held in memory only. A
-// value refused now, or one another recovered endpoint holds, is logged and the endpoint recovers without it.
+// value refused now, or one another recovered endpoint holds, is logged and the endpoint recovers without it (#1456).
 func (p *Plugin) recoveredIPv6Token(ctr dContainer.InspectResponse, networkID, endpointID string, opts *DHCPNetworkOptions) {
 	stored := storedIPv6TokenOptions(ctr, endpointID)
 	if stored == nil {

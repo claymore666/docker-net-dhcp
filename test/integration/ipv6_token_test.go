@@ -57,7 +57,7 @@ func tokenAddr(t *testing.T, prefix netip.Prefix, token string) string {
 }
 
 // assertSegmentReaches pings addr from the fixture's bridge, the segment side of the link: evidence outside the
-// container and the plugin that the address answers there.
+// container and the plugin that the address answers there (#1456).
 func assertSegmentReaches(t *testing.T, addr, why string) {
 	t.Helper()
 	var out []byte

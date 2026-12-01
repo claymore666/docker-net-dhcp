@@ -239,6 +239,7 @@ ipv6_main_prefix|step|two advertised prefixes: Docker reports the address in the
 ipv6_temporary|step|a range 2^32 + 1 wide: the container holds two addresses in the prefix, Docker reports one of them, the server logged a DHCPv6 reply for each; control without it: one address; refused with ipv6_mode=slaac and off
 ipv6_pd|step|ipv6_mode=dhcp against a server that delegates nothing: the container holds its address and no unreachable route; refused with ipv6_mode=slaac and off and above 128
 ipv6_iid|step|ipv6_mode=slaac on a container with a fixed MAC: the held address is not the modified EUI-64 of the MAC and Docker reports it; control without it: the EUI-64 address; refused with ipv6_mode=dhcp and off, and with a value that is not a mode
+ipv6_token|step|ipv6_mode=slaac on a container with a fixed MAC and the network on ipv6_iid=stable-privacy: the held address is the advertised prefix plus the token and Docker reports it, no modified EUI-64 beside it, the same address after docker restart; a second container with the token refused naming the conflict, a token with an upper bit set refused; ipv6_mode=off refused naming the mode
 ipv6_auto_strict|step|managed-flag advertisement with a silent DHCPv6 server: true fails docker run, false holds an address in the autonomous prefix
 lease_timeout|step|server-less bridge: docker run fails within the short timeout and not within the long one; a value under the probe window refused
 conflict_check|step|server pins the MAC to an address a veth holds: wait logs the DHCPDECLINE before docker run returns, async runs on the address first, off sends no DHCPDECLINE
@@ -1253,6 +1254,72 @@ opt_ipv6_iid() {
     opt_refused "ipv6_iid" -o bridge="$V6_BRIDGE" -o ipv6_mode=dhcp -o ipv6_iid=stable-privacy
     opt_refused "ipv6_iid" -o bridge="$V6_BRIDGE" -o ipv6_mode=off -o ipv6_iid=stable-privacy
     opt_refused "ipv6_iid" -o bridge="$V6_BRIDGE" -o ipv6_mode=slaac -o ipv6_iid=bogus
+}
+
+# attach_v6_token CONTAINER NETWORK TOKEN: a container with a fixed MAC joins NETWORK with the per-endpoint ipv6_token and
+# starts; Docker's relayed message is left in ATTACH_OUT (#1456).
+attach_v6_token() {
+    d docker create --name "$1" --network none --mac-address 02:00:00:00:e0:11 "$TEST_IMAGE" sleep 600 >/dev/null \
+        || fail "docker create $1 failed"
+    d docker network disconnect none "$1" >/dev/null || fail "could not take $1 off the none network"
+    ATTACH_OUT="$(d docker network connect --driver-opt "ipv6_token=$3" "$2" "$1" 2>&1 && d docker start "$1" 2>&1)"
+}
+
+# The token ::1456 is not the modified EUI-64 of the fixed MAC, so a held address in the prefix that ends in it, with the
+# EUI-64 one gone, was formed from the option and not left by the kernel; the network sets ipv6_iid=stable-privacy to
+# show the endpoint's token wins over it (#1456).
+opt_ipv6_token() {
+    local _ got held want="${V6_PREFIX_A}1456"
+    v6_server "--dhcp-range=$V6_PREFIX_A,ra-only,$LEASE_TIME --enable-ra"
+    opt_net em-o-v6 -o bridge="$V6_BRIDGE" -o ipv6_mode=slaac -o ipv6_iid=stable-privacy
+    attach_v6_token em-c-v6 em-o-v6 ::1456 || fail "--driver-opt ipv6_token=::1456: $ATTACH_OUT"
+    wait_v6 em-c-v6 "$V6_PREFIX_A"
+    for _ in $(seq 1 30); do
+        held=" $(v6_all_in em-c-v6 "$V6_PREFIX_A" | tr '\n' ' ')"
+        case "$held" in
+            *ff:fe00:e011\ *) sleep 1 ;;
+            *) break ;;
+        esac
+    done
+    case "$held" in
+        *ff:fe00:e011\ *) fail "ipv6_token=::1456: the container holds$held in $V6_PREFIX_A, among them the modified EUI-64 of its MAC" ;;
+        *" $want "*) ;;
+        *) fail "ipv6_token=::1456: the container holds$held in $V6_PREFIX_A, not $want" ;;
+    esac
+    got="$(inspect_v6 em-c-v6 em-o-v6)"
+    [ "$got" = "$want" ] || fail "ipv6_token=::1456: Docker reports '$got', not $want"
+    d docker restart em-c-v6 >/dev/null || fail "docker restart em-c-v6 failed"
+    wait_v6 em-c-v6 "$V6_PREFIX_A"
+    [ "$V6" = "$want" ] || fail "ipv6_token=::1456 after docker restart: the container holds $V6, not $want"
+    d docker create --name em-c-v6b --network none "$TEST_IMAGE" sleep 600 >/dev/null || fail "docker create em-c-v6b failed"
+    d docker network disconnect none em-c-v6b >/dev/null || fail "could not take em-c-v6b off the none network"
+    if got="$(d docker network connect --driver-opt ipv6_token=::1456 em-o-v6 em-c-v6b 2>&1)"; then
+        fail "a second container with ipv6_token=::1456 joined the network that em-c-v6 holds it on"
+    fi
+    case "$got" in
+        *"already in use"*) ;;
+        *) fail "a second container with ipv6_token=::1456 was refused without naming the conflict: $got" ;;
+    esac
+    if got="$(d docker network connect --driver-opt ipv6_token=1::1456 em-o-v6 em-c-v6b 2>&1)"; then
+        fail "ipv6_token=1::1456, with upper bits set, joined the network"
+    fi
+    case "$got" in
+        *"1::1456"*) ;;
+        *) fail "ipv6_token=1::1456 was refused without naming the value: $got" ;;
+    esac
+    d docker rm -f em-c-v6b >/dev/null 2>&1
+    opt_down em-o-v6 em-c-v6
+    opt_net em-o-v6 -o bridge="$V6_BRIDGE" -o ipv6_mode=off
+    d docker create --name em-c-v6 --network none "$TEST_IMAGE" sleep 600 >/dev/null || fail "docker create em-c-v6 failed"
+    d docker network disconnect none em-c-v6 >/dev/null || fail "could not take em-c-v6 off the none network"
+    if got="$(d docker network connect --driver-opt ipv6_token=::1456 em-o-v6 em-c-v6 2>&1)"; then
+        fail "ipv6_token=::1456 joined a network with ipv6_mode=off"
+    fi
+    case "$got" in
+        *"ipv6_mode=off"*) ;;
+        *) fail "ipv6_token=::1456 on ipv6_mode=off was refused without naming the mode: $got" ;;
+    esac
+    opt_down em-o-v6 em-c-v6
 }
 
 opt_ipv6_main_prefix() {
