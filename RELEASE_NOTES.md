@@ -88,6 +88,11 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   (indirect, was v1.45.0); the image builds on `alpine:3.24.4` (was
   3.24.3) and a new `golang:1.27.4-alpine` digest. The manifest and the
   plugin's behaviour are unchanged (PR #1454, PR #1453, PR #1448).
+- The plugin image pins `libssl3` and `libcrypto3` 3.5.9-r1. The image
+  scan reported five OpenSSL advisories (CVE-2026-107496, CVE-2026-95691,
+  CVE-2026-95692, CVE-2026-88822, CVE-2026-88823) against the 3.5.9-r0
+  that the `alpine:3.24.4` base ships. The plugin does not link OpenSSL
+  (#1464, PR #1465).
 
 ### CI
 
@@ -107,10 +112,20 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   signature bundle, which the source registry listed only later, so the
   six re-reads all failed. A re-copy that fails now says the alias is
   already published (#1446, PR #1447).
+- The Hub alias step reads the signature up to 12 times, 60 s apart
+  (11 min), where it read six times, 10 s apart. On v2.8.0-rc3 the alias
+  held the signature bundle and its referrers listing stayed empty for
+  about 4.5 min. Both build jobs allow 30 min (was 20) (#1459, PR #1460).
+- The recorded engine request fixtures are re-recorded on Docker 29.10.1,
+  the engine the integration lane runs (the fixtures were recorded on
+  29.9.0). No recorded request body changed (#644, PR #1466).
 - Bumps of the CI actions (`actions/setup-go` 7.1.0,
   `actions/dependency-review-action` 5.0.1, `ossf/scorecard-action`
-  2.6.0) and of the docs site's `mkdocs-material` (9.8.1) (PR #1455,
-  PR #1452).
+  2.6.0, `github/codeql-action` 4.39.5, `sigstore/cosign-installer`
+  4.1.4, which installs Cosign 3.1.5, and `anchore/sbom-action`
+  download-syft 0.24.4), of the docs site's `mkdocs-material` (9.8.2)
+  and of the CI runner image's `debian:trixie-slim` digest (PR #1455,
+  PR #1452, PR #1461, PR #1462, PR #1463).
 
 ## v2.7.0
 
