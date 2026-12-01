@@ -105,7 +105,7 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   (indirect, was v1.45.0); the image builds on `alpine:3.24.4` (was
   3.24.3) and a new `golang:1.27.4-alpine` digest. The manifest and the
   plugin's behaviour are unchanged (PR #1454, PR #1453, PR #1448).
-- The plugin image pins `libssl3` and `libcrypto3` 3.5.9-r1. The image
+- The plugin image pins `libssl3` and `libcrypto3` 3.5.9-r2. The image
   scan reported five OpenSSL advisories (CVE-2026-107496, CVE-2026-95691,
   CVE-2026-95692, CVE-2026-88822, CVE-2026-88823) against the 3.5.9-r0
   that the `alpine:3.24.4` base ships. The plugin does not link OpenSSL

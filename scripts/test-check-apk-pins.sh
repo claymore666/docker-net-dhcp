@@ -229,7 +229,8 @@ fi
 
 # --- the real Dockerfile pins libssl3 and libcrypto3 (#1464) -----------
 # Trivy reports both at 3.5.9-r0; pinning one leaves the other flagged.
-for want_pin in 'libssl3=3\.5\.9-r1' 'libcrypto3=3\.5\.9-r1'; do
+# 3.5.9-r1 left the index on 2026-12-01 and builds failed on it (#1464).
+for want_pin in 'libssl3=3\.5\.9-r2' 'libcrypto3=3\.5\.9-r2'; do
     if DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1 | grep -E "^${want_pin}\$" >/dev/null; then
         echo "PASS: the Dockerfile's apk pins include ${want_pin//\\/}"
     else
