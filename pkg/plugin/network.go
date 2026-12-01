@@ -1047,6 +1047,7 @@ func (p *Plugin) CreateEndpoint(ctx context.Context, r CreateEndpointRequest) (C
 	if err != nil {
 		p.takeJoinHint(r.EndpointID)
 		p.releaseClientIDClaim(r.EndpointID)
+		p.releaseIPv6TokenClaim(r.EndpointID)
 	}
 	return res, err
 }
@@ -1095,6 +1096,12 @@ func (p *Plugin) createEndpoint(ctx context.Context, r CreateEndpointRequest) (_
 		return res, err
 	}
 	if err := p.applyEndpointClientID(ctx, r, &opts, binding != nil); err != nil {
+		if binding != nil {
+			p.ipamDropRefusedReservation(r, binding)
+		}
+		return res, err
+	}
+	if err := p.applyEndpointIPv6Token(ctx, r, &opts, binding != nil); err != nil {
 		if binding != nil {
 			p.ipamDropRefusedReservation(r, binding)
 		}
@@ -1420,6 +1427,7 @@ func (p *Plugin) DeleteEndpoint(ctx context.Context, r DeleteEndpointRequest) er
 	// Only Join reads the hint, and a container that never started gets none (#1183).
 	p.takeJoinHint(r.EndpointID)
 	p.releaseClientIDClaim(r.EndpointID)
+	p.releaseIPv6TokenClaim(r.EndpointID)
 	// netMode, not netOptions: teardown must not be blocked by a stored name it never reads (#727).
 	mode, modeKnown, err := p.netMode(ctx, r.NetworkID)
 	if err != nil {
@@ -1879,6 +1887,7 @@ func (p *Plugin) newJoinManager(r JoinRequest, opts DHCPNetworkOptions, hint joi
 	if hint.ClientID != "" {
 		opts.ClientID = hint.ClientID
 	}
+	opts.ipv6Token = hint.IPv6Token
 	m := newDHCPManager(p.docker, r, opts).withPlugin(p)
 	m.setLastIP(false, hint.IPv4)
 	m.setLastIP(true, hint.IPv6)

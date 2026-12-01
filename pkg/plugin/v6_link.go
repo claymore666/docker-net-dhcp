@@ -191,8 +191,8 @@ func (m *dhcpManager) prepareIPv6Link() (bool, dhcp.RouterAdvertGuardResult, err
 	}
 	located, index := m.ctrLink.Attrs().Name, m.ctrLink.Attrs().Index
 	hw := m.ctrLink.Attrs().HardwareAddr
-	iid, iidErr := m.opts.ipv6IID()
-	purgeEUI64 := iidErr == nil && iid == proto.IIDModeStablePrivacy
+	iid, iidErr := m.opts.effectiveIID()
+	purgeEUI64 := iidErr == nil && iid != proto.IIDModeEUI64
 
 	var (
 		changed bool
@@ -427,7 +427,7 @@ func purgeRouterAdvertRoutes(linkIndex int) (int, error) {
 }
 
 // An advertisement between the engine's link-up and the guard lets the kernel form the modified EUI-64 address, the one
-// ipv6_iid=stable-privacy exists to avoid; the sandbox defaults cannot cover engines 24 to 27 (#1145). Measured on kernel
+// ipv6_iid=stable-privacy and ipv6_token exist to avoid (#1456); the sandbox defaults cannot cover engines 24 to 27 (#1145). Measured on kernel
 // 6.12.111: autoconf=0 and accept_ra=0 keep that address for its valid lifetime, a delete removes it for good, and a
 // per-link autoconf=0 written before the netns move reads 1 after it (#1268).
 
@@ -461,7 +461,7 @@ func purgeKernelEUI64Addrs(linkIndex int, hw net.HardwareAddr) (int, error) {
 		}
 		log.WithField("address", addrs[i].IPNet.String()).
 			Info("Removed the MAC-derived IPv6 address the kernel formed from a Router Advertisement before the guard took, " +
-				"since this network sets ipv6_iid=stable-privacy")
+				"since this endpoint forms its SLAAC address from another identifier (ipv6_iid or ipv6_token)")
 	}
 	return failed, firstErr
 }

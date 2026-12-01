@@ -13,9 +13,10 @@ The notes below go back to the first release of this project.
 An IPAM-mode restart now keeps the container's address on a DHCP server
 that files leases by hardware address: the plugin hands the previous
 lease back with a DHCPRELEASE and asks for the same address under the
-new MAC. Behind a DHCP relay the IPv4 client renews at T1 again, with
-dhcp-golib v1.5.2. The `ipam_rebind_moved` counter reports a restart the
-server answered with another address.
+new MAC. Behind a DHCP relay the IPv4 client renews at T1 again. The
+`ipam_rebind_moved` counter reports a restart the server answered with
+another address, and the `ipv6_token` driver option fixes the low 64
+bits of a container's SLAAC addresses (dhcp-golib v1.6.0).
 
 ### Upgrade notes
 
@@ -57,6 +58,19 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   above. `ipam_rebind_moved` counts a restart the server answered with
   another address (#1416, PR #1423). See Restart stability in
   `docs/reference.md`.
+- The per-endpoint driver option `ipv6_token` fixes the low 64 bits of
+  every SLAAC address a container forms, written like `ip token set`
+  (`--network name=lan-dhcp,driver-opt=ipv6_token=::53`, or
+  `driver_opts` in Compose). The address is the advertised prefix plus
+  the token, known before the container starts, and it survives
+  `docker restart`, a new MAC and a plugin restart. It takes precedence
+  over the network's `ipv6_iid`. The container does not start, with an
+  error that names the value, on a token with upper bits set, zero or
+  an RFC 5453 reserved identifier; on a network with `ipv6_mode=off` or
+  `dhcp`, or in IPAM mode; and when another container on the network
+  holds the same token. The link-local address keeps its MAC-derived
+  identifier. Not available on `ipvlan` (#1456, PR #1468). See the
+  `ipv6_token` row in `docs/reference.md`.
 
 ### Fixed
 
@@ -82,12 +96,20 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   CVE-2026-4738 against the 1.3.2-r1 that the `alpine:3.24.3` base
   ships (#1438, PR #1443). The base is `alpine:3.24.4` since
   v2.8.0-rc3 and ships the same 1.3.2-r1, so the pin stays (PR #1453).
+- The plugin pins dhcp-golib v1.6.0 (was v1.5.2), which adds the fixed
+  SLAAC identifier the `ipv6_token` option uses; EUI-64 and
+  stable-privacy behave as before (#1456, PR #1468).
 - The plugin binary carries `github.com/moby/moby/api` v1.57.0 (was
   v1.56.1), `github.com/moby/moby/client` v0.6.3 (was v0.6.2),
   `golang.org/x/sys` v0.50.0 (was v0.49.0) and OpenTelemetry v1.47.0
   (indirect, was v1.45.0); the image builds on `alpine:3.24.4` (was
   3.24.3) and a new `golang:1.27.4-alpine` digest. The manifest and the
   plugin's behaviour are unchanged (PR #1454, PR #1453, PR #1448).
+- The plugin image pins `libssl3` and `libcrypto3` 3.5.9-r2. The image
+  scan reported five OpenSSL advisories (CVE-2026-107496, CVE-2026-95691,
+  CVE-2026-95692, CVE-2026-88822, CVE-2026-88823) against the 3.5.9-r0
+  that the `alpine:3.24.4` base ships. The plugin does not link OpenSSL
+  (#1464, PR #1465).
 
 ### CI
 
@@ -107,10 +129,20 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   signature bundle, which the source registry listed only later, so the
   six re-reads all failed. A re-copy that fails now says the alias is
   already published (#1446, PR #1447).
+- The Hub alias step reads the signature up to 12 times, 60 s apart
+  (11 min), where it read six times, 10 s apart. On v2.8.0-rc3 the alias
+  held the signature bundle and its referrers listing stayed empty for
+  about 4.5 min. Both build jobs allow 30 min (was 20) (#1459, PR #1460).
+- The recorded engine request fixtures are re-recorded on Docker 29.10.1,
+  the engine the integration lane runs (the fixtures were recorded on
+  29.9.0). No recorded request body changed (#644, PR #1466).
 - Bumps of the CI actions (`actions/setup-go` 7.1.0,
   `actions/dependency-review-action` 5.0.1, `ossf/scorecard-action`
-  2.6.0) and of the docs site's `mkdocs-material` (9.8.1) (PR #1455,
-  PR #1452).
+  2.6.0, `github/codeql-action` 4.39.5, `sigstore/cosign-installer`
+  4.1.4, which installs Cosign 3.1.5, and `anchore/sbom-action`
+  download-syft 0.24.4), of the docs site's `mkdocs-material` (9.8.2)
+  and of the CI runner image's `debian:trixie-slim` digest (PR #1455,
+  PR #1452, PR #1461, PR #1462, PR #1463).
 
 ## v2.7.0
 

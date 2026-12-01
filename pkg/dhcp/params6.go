@@ -62,6 +62,9 @@ func buildParams6(opts *DHCPClientOptions, once bool) (proto.Params6, error) {
 		p.IIDNetIface = append([]byte(nil), opts.MAC...)
 		p.IIDNetworkID = append([]byte(nil), opts.IPv6IIDNetworkID...)
 	}
+	if opts.IPv6IID == proto.IIDModeToken {
+		p.IID, p.IIDToken = opts.IPv6IID, opts.IPv6IIDToken
+	}
 
 	// The library adds the mandatory codes itself, so this is the caller's RFC 3646 half. DefaultParams6 leaves ORO
 	// nil, and dnsmasq answers an Information-request with only what was requested, so a stateless client would get no

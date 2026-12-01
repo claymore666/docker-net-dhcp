@@ -653,6 +653,10 @@
 #   one row    TestEndpointClientID_IpvlanKeepsItsAddressAndRefusesADuplicate is INFERRED at 40.00
 #              (#219): four ipvlan starts as in TestClientID_OverrideReachesTheServerOnBridgeAndIpvlan
 #              (22.47 for two), one restart and one refused start. Its lane replaces it.
+#   one row    TestSLAAC_TokenFormsPrefixPlusTokenAndKeepsItAndRefusesADuplicate is INFERRED at 100.00
+#              (#1456): TestSLAAC_StablePrivacy... (50.00) plus a plugin restart as in
+#              TestSLAAC_TheAddressComesBackAfterAPluginRestart (60.00) less its start, and one
+#              refused start. Its lane replaces it.
 TestAdvertDNS_ReachesTheResolverAndDHCPv6ComesFirst	75.00
 TestAdvertRoutes_BecomeContainerRoutesUnlessSkipRoutes	150.00
 TestAuditLog_DefaultOff	12.63
@@ -891,6 +895,7 @@ TestSLAAC_StablePrivacyFormsAnAddressThatIsNotTheMACsAndSurvivesARestart_Macvlan
 TestSLAAC_TheAddressComesBackAfterAPluginRestart	60.00
 TestSLAAC_TheAddressComesBackAfterAPluginRestart_IPAM	60.00
 TestSLAAC_TheAddressComesBackAfterAPluginRestart_Macvlan	60.00
+TestSLAAC_TokenFormsPrefixPlusTokenAndKeepsItAndRefusesADuplicate	100.00
 TestSandboxKeyRoute_Bridge	11.89
 TestSandboxKeyRoute_Ipvlan	11.60
 TestSandboxKeyRoute_Macvlan	12.25

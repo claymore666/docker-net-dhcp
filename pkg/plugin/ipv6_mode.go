@@ -190,6 +190,15 @@ func (o DHCPNetworkOptions) ipv6IID() (proto.IIDMode, error) {
 	return m, nil
 }
 
+// effectiveIID is the identifier mode an endpoint forms SLAAC addresses with: its own ipv6_token over the network's
+// ipv6_iid (#1456).
+func (o DHCPNetworkOptions) effectiveIID() (proto.IIDMode, error) {
+	if o.ipv6Token != ([8]byte{}) {
+		return proto.IIDModeToken, nil
+	}
+	return o.ipv6IID()
+}
+
 // ipv6MainPrefix: unset is the zero prefix. A value with host bits is refused, since ParsePrefix accepts it and
 // Prefix.Contains masks them (#818).
 func (o DHCPNetworkOptions) ipv6MainPrefix() (netip.Prefix, error) {
@@ -246,11 +255,12 @@ func (p *Plugin) v6Wiring(base *dhcp.DHCPClientOptions, opts DHCPNetworkOptions,
 	base.IPv6PD = opts.IPv6PD
 	// Every DHCPv6 client starts here, and only stable-privacy reads the secret, so an eui64 network never touches the
 	// file (#1032).
-	iid, err := opts.ipv6IID()
+	iid, err := opts.effectiveIID()
 	if err != nil {
 		return err
 	}
 	base.IPv6IID = iid
+	base.IPv6IIDToken = opts.ipv6Token
 	if iid == proto.IIDModeStablePrivacy {
 		secret, err := loadIIDSecret()
 		if err != nil {

@@ -182,21 +182,21 @@ func TestIPv6IIDIsAssignedOnlyByTheV6Wiring(t *testing.T) {
 		}
 		for i, line := range pluginSourceLines(t, f) {
 			set := false
-			for _, field := range []string{"IPv6IID", "IPv6IIDSecret", "IPv6IIDNetworkID"} {
+			for _, field := range []string{"IPv6IID", "IPv6IIDSecret", "IPv6IIDNetworkID", "IPv6IIDToken"} {
 				set = set || strings.Contains(line, "."+field+" =") || strings.Contains(line, field+":")
 			}
 			if !set {
 				continue
 			}
 			if f != v6WiringOwner {
-				t.Errorf("%s:%d sets a stable-privacy input outside %s:\n  %s", f, i+1, v6WiringOwner, strings.TrimSpace(line))
+				t.Errorf("%s:%d sets an identifier input outside %s:\n  %s", f, i+1, v6WiringOwner, strings.TrimSpace(line))
 				continue
 			}
 			owner++
 		}
 	}
-	if owner < 3 {
-		t.Errorf("%s sets %d of the three stable-privacy inputs, want all of them", v6WiringOwner, owner)
+	if owner < 4 {
+		t.Errorf("%s sets %d of the four identifier inputs, want all of them (#1032, #1456)", v6WiringOwner, owner)
 	}
 }
 
