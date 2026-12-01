@@ -450,7 +450,7 @@ func TestDecodeOptsSet_EveryOptionIsReportedUnderItsFieldName(t *testing.T) {
 	for i := 0; i < typ.NumField(); i++ {
 		f := typ.Field(i)
 		if !f.IsExported() {
-			// No -o key reaches an unexported field; TestNetworkCreate_RefusesANetworkLevelIPv6Token drives that (#1456).
+			// No -o key reaches an unexported field; TestNetworkOptions_RefuseANetworkLevelIPv6Token drives that (#1456).
 			continue
 		}
 		key := f.Tag.Get("mapstructure")

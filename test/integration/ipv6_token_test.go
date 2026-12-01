@@ -79,6 +79,27 @@ func assertNoEUI64(t *testing.T, ctx context.Context, id string, prefix netip.Pr
 	}
 }
 
+// assertOnlyAddressInPrefix fails when the container holds an address in prefix other than want (#1456).
+func assertOnlyAddressInPrefix(t *testing.T, ctx context.Context, id string, prefix netip.Prefix, want, when string) {
+	t.Helper()
+	out := harness.ExecOutput(t, ctx, id, "ip", "-6", "-o", "addr", "show", "scope", "global")
+	found := false
+	for _, line := range strings.Split(out, "\n") {
+		addr, ok := v6InPrefix(line, prefix)
+		if !ok {
+			continue
+		}
+		found = true
+		if addr != want {
+			t.Errorf("%s the container holds %s in %s beside the token address %s; a lost token forms the network's "+
+				"stable-privacy address (#1456):\n%s", when, addr, prefix, want, out)
+		}
+	}
+	if !found {
+		t.Errorf("%s the container holds no address in %s, want %s:\n%s", when, prefix, want, out)
+	}
+}
+
 // TestSLAAC_TokenFormsPrefixPlusTokenAndKeepsItAndRefusesADuplicate checks ipv6_token end to end (#1456).
 func TestSLAAC_TokenFormsPrefixPlusTokenAndKeepsItAndRefusesADuplicate(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
@@ -151,11 +172,12 @@ func TestSLAAC_TokenFormsPrefixPlusTokenAndKeepsItAndRefusesADuplicate(t *testin
 		t.Fatalf("plugin did not re-enable: %v", err)
 	}
 	w3 := harness.BeginCounterWindow(t, ctx, cli, "ipv6_slaac_addresses")
-	if _, ok := w3.Await(slaacAddrBudget(), v6InstalledByThisProcess); !ok {
-		t.Fatalf("the recovered client installed no address within %s of the plugin restart", slaacAddrBudget())
-	}
+	recovered, flags := awaitPluginAppliedV6(t, ctx, w3, id, prefix, slaacAddrBudget(), v6InstalledByThisProcess)
+	assertHealthyFormedAddress(t, recovered, flags)
 	w3.End()
-	// A recovery that lost the token forms the MAC's EUI-64 address beside the token one the kernel still holds.
+	// A recovery that lost the token forms the network's stable-privacy address beside the token one the kernel still
+	// holds, so the container's whole set in the prefix is read, not the first match (#1456).
+	assertOnlyAddressInPrefix(t, ctx, id, prefix, want, "after a plugin restart")
 	assertNoEUI64(t, ctx, id, prefix, mac, "after a plugin restart")
 	assertSegmentReaches(t, want, "after a plugin restart")
 

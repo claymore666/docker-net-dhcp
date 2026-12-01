@@ -1274,7 +1274,7 @@ func ipv6SwitchingOptions(t *testing.T) []string {
 	for i := 0; i < typ.NumField(); i++ {
 		field := typ.Field(i)
 		if !field.IsExported() {
-			// No -o key reaches an unexported field; TestNetworkCreate_RefusesANetworkLevelIPv6Token drives that (#1456).
+			// No -o key reaches an unexported field; TestNetworkOptions_RefuseANetworkLevelIPv6Token drives that (#1456).
 			continue
 		}
 		values := candidateOptionValues(t, field)
