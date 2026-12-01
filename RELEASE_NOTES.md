@@ -13,9 +13,10 @@ The notes below go back to the first release of this project.
 An IPAM-mode restart now keeps the container's address on a DHCP server
 that files leases by hardware address: the plugin hands the previous
 lease back with a DHCPRELEASE and asks for the same address under the
-new MAC. Behind a DHCP relay the IPv4 client renews at T1 again, with
-dhcp-golib v1.5.2. The `ipam_rebind_moved` counter reports a restart the
-server answered with another address.
+new MAC. Behind a DHCP relay the IPv4 client renews at T1 again. The
+`ipam_rebind_moved` counter reports a restart the server answered with
+another address, and the `ipv6_token` driver option fixes the low 64
+bits of a container's SLAAC addresses (dhcp-golib v1.6.0).
 
 ### Upgrade notes
 
@@ -57,6 +58,19 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   above. `ipam_rebind_moved` counts a restart the server answered with
   another address (#1416, PR #1423). See Restart stability in
   `docs/reference.md`.
+- The per-endpoint driver option `ipv6_token` fixes the low 64 bits of
+  every SLAAC address a container forms, written like `ip token set`
+  (`--network name=lan-dhcp,driver-opt=ipv6_token=::53`, or
+  `driver_opts` in Compose). The address is the advertised prefix plus
+  the token, known before the container starts, and it survives
+  `docker restart`, a new MAC and a plugin restart. It takes precedence
+  over the network's `ipv6_iid`. The container does not start, with an
+  error that names the value, on a token with upper bits set, zero or
+  an RFC 5453 reserved identifier; on a network with `ipv6_mode=off` or
+  `dhcp`, or in IPAM mode; and when another container on the network
+  holds the same token. The link-local address keeps its MAC-derived
+  identifier. Not available on `ipvlan` (#1456, PR #1468). See the
+  `ipv6_token` row in `docs/reference.md`.
 
 ### Fixed
 
@@ -82,6 +96,9 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   CVE-2026-4738 against the 1.3.2-r1 that the `alpine:3.24.3` base
   ships (#1438, PR #1443). The base is `alpine:3.24.4` since
   v2.8.0-rc3 and ships the same 1.3.2-r1, so the pin stays (PR #1453).
+- The plugin pins dhcp-golib v1.6.0 (was v1.5.2), which adds the fixed
+  SLAAC identifier the `ipv6_token` option uses; EUI-64 and
+  stable-privacy behave as before (#1456, PR #1468).
 - The plugin binary carries `github.com/moby/moby/api` v1.57.0 (was
   v1.56.1), `github.com/moby/moby/client` v0.6.3 (was v0.6.2),
   `golang.org/x/sys` v0.50.0 (was v0.49.0) and OpenTelemetry v1.47.0
