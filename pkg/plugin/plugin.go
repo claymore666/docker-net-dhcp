@@ -25,6 +25,7 @@ import (
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/gorilla/handlers"
 	"github.com/mitchellh/mapstructure"
+	dContainer "github.com/moby/moby/api/types/container"
 	dNetwork "github.com/moby/moby/api/types/network"
 	log "github.com/sirupsen/logrus"
 	"github.com/vishvananda/netlink"
@@ -250,6 +251,8 @@ type DHCPNetworkOptions struct {
 	// ClientID overrides the derived option 61 for every endpoint, sent with type byte 0x00; see resolveClientID
 	// (#371).
 	ClientID string `mapstructure:"client_id"`
+	// ipv6Token is one endpoint's ipv6_token driver option, unexported so no -o key and no options cache reach it (#1456).
+	ipv6Token [8]byte
 	// VendorClass overrides option 60, default "docker-net-dhcp", for class-based server policy.
 	VendorClass string `mapstructure:"vendor_class"`
 	// UserClass is the one class value of DHCPv4 option 77 (RFC 3004), 1 to 254 octets; empty sends no option (#1120).
@@ -419,6 +422,8 @@ type joinHint struct {
 	RecordID string
 	// ClientID is the per-endpoint client_id, for a Join whose endpoint has no record to resume the identity from (#219).
 	ClientID string
+	// IPv6Token is the per-endpoint ipv6_token, which Join gets no endpoint options to read again (#1456).
+	IPv6Token [8]byte
 }
 
 // Options carries the plugin's runtime knobs from config.json's environment variables, zero meaning the default.
@@ -466,6 +471,8 @@ type Plugin struct {
 	creatingEndpoints sync.Map
 	// clientIDClaims holds each endpoint's explicit option-61 id from CreateEndpoint to DeleteEndpoint, under mu (#219).
 	clientIDClaims map[string]clientIDClaim
+	// ipv6TokenClaims holds each endpoint's ipv6_token from CreateEndpoint to DeleteEndpoint, under mu (#1456).
+	ipv6TokenClaims map[string]ipv6TokenClaim
 
 	// handBackMu guards handingBack, the held records a deferred release has taken, and runningOnHeld; a leaf lock
 	// (#1237).
@@ -1303,21 +1310,25 @@ func (p *Plugin) containerGone(ctx context.Context, containerID string) bool {
 	return ctr.State == nil || !ctr.State.Running
 }
 
-// recoveredHostname returns the hostname for a recovered fingerprint; ok=false, for no inspect answer or a refused
-// hostname (#693), gives the fingerprint no MAC, since an empty hostname would write a wildcard tombstone (#726).
-func (p *Plugin) recoveredHostname(ctx context.Context, containerID string) (dhcpHostname, bool) {
+// recoveryInspect is recovery's one ContainerInspect per endpoint, read for the fingerprint's hostname and the stored
+// ipv6_token (#1456); ok=false when there is no answer.
+func (p *Plugin) recoveryInspect(ctx context.Context, containerID string) (dContainer.InspectResponse, bool) {
 	if containerID == "" {
-		p.recoveryFingerprintsSkipped.Add(1)
-		return dhcpHostname{}, false
+		return dContainer.InspectResponse{}, false
 	}
 	// The CreateEndpoint budget, not a tighter one: dockerd blocks ContainerInspect for a container inside
 	// ContainerStart while answering other calls (#406), and recovery runs while the daemon restarts every container,
 	// so a tighter budget would expire exactly where #721 applies.
 	ctx, cancel := context.WithTimeout(ctx, initialDHCPHostnameLookupTimeout)
 	defer cancel()
-
 	ctr, err := inspectContainer(ctx, p.docker, containerID)
-	if err != nil || ctr.Config == nil || ctr.Config.Hostname == "" {
+	return ctr, err == nil
+}
+
+// recoveredHostname returns the hostname for a recovered fingerprint; ok=false, for no inspect answer or a refused
+// hostname (#693), gives the fingerprint no MAC, since an empty hostname would write a wildcard tombstone (#726).
+func (p *Plugin) recoveredHostname(ctr dContainer.InspectResponse, inspected bool) (dhcpHostname, bool) {
+	if !inspected || ctr.Config == nil || ctr.Config.Hostname == "" {
 		// Counted, since this endpoint loses its address on the next restart (#721).
 		p.recoveryFingerprintsSkipped.Add(1)
 		return dhcpHostname{}, false
@@ -1385,6 +1396,8 @@ func (p *Plugin) recoverOneEndpoint(ctx context.Context, containerID, networkID,
 
 	ipv4 = p.recoveredV4(networkID, endpointRecordKey(opts.Mode, endpointID, mac), ipv4)
 
+	ctr, inspected := p.recoveryInspect(ctx, containerID)
+	p.recoveredIPv6Token(ctr, networkID, endpointID, &opts)
 	m := p.recoveredManager(networkID, endpointID, mac, ipv4, ipv6, opts)
 	// Checked and registered in one operation, so a mid-recovery Join keeps its manager (#480).
 	if !p.registerDHCPManagerIfAbsent(endpointID, m) {
@@ -1396,7 +1409,7 @@ func (p *Plugin) recoverOneEndpoint(ctx context.Context, containerID, networkID,
 	// Recovery records the fingerprint, or DeleteEndpoint lays no tombstone and the next `docker restart` loses the
 	// address (#721); after the compare-and-set, so a winning Join's fingerprint stands. Ifname stays empty, as Docker
 	// does not record the custom name (#125).
-	hostname, trusted := p.recoveredHostname(ctx, containerID)
+	hostname, trusted := p.recoveredHostname(ctr, inspected)
 	fp := endpointFingerprint{
 		// Docker's MAC, not the resolved one: a tombstone must not offer an address filed under the ipvlan parent's
 		// MAC (#911). No MAC without a trusted hostname, whose "" would be a wildcard tombstone (#726); the record key

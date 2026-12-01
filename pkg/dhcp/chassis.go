@@ -124,6 +124,8 @@ type DHCPClientOptions struct {
 	// stable-privacy only (#1032).
 	IPv6IIDSecret    []byte
 	IPv6IIDNetworkID []byte
+	// IPv6IIDToken is the identifier itself, read for the token mode only (#1456).
+	IPv6IIDToken [8]byte
 
 	// ConflictMode is the parsed RFC 5227 `conflict_check` mode, zero being proto.ConflictWait (D23, #882).
 	ConflictMode proto.ConflictMode
