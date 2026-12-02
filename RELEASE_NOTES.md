@@ -122,7 +122,10 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   cell with the plugin version, the lab version, the date, the verdict
   counts and a link to the results page. The README and the testing
   guide link to it, and the release runbook runs each rc through the lab
-  before the final tag (#1433, PR #1434).
+  before the final tag (#1433, PR #1434). The page carries the rows of the
+  lab run on v2.8.0-rc4. Its one FAIL in the OpenWrt row, scenario C3 on
+  `bridge`, passed in five of five repeats, and no cause in the plugin was
+  found. The README, the docs index and the roadmap list v2.8.0 as released.
 - The release workflow's step that publishes the Hub alias copies the
   manifest and its referrers again before each failed signature re-read.
   In the v2.8.0-rc2 run the copy ran 7 s after signing and left out the

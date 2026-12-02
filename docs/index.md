@@ -119,14 +119,15 @@ The plugin refuses these with a message that names the reason.
 
 ## Planned
 
-v2.7.0 adds a `client_id` driver option for one container ([#219]), an
+v2.7.0 added a `client_id` driver option for one container ([#219]), an
 EBUSY error that names the children the plugin holds on the parent
 ([#1372]) and a SLAAC address that leaves no kernel prefix route behind
-([#1412]). v2.8.0 is planned: an IPAM-mode restart that keeps the
-address on a DHCP server that files leases by MAC ([#1416]) and a fix
-for renewal behind a DHCP relay ([#1419])
+([#1412]). v2.8.0 adds an IPAM-mode restart that keeps the address on a
+DHCP server that files leases by MAC ([#1416]), a fix for renewal behind
+a DHCP relay ([#1419]) and an `ipv6_token` driver option that fixes the
+low 64 bits of a container's SLAAC addresses ([#1456])
 ([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/43)).
-The full list,
+No later release has a milestone yet. The full list,
 with what this project will not do, is on the [roadmap](roadmap.md).
 
 ## How to check any of this
@@ -142,6 +143,7 @@ with what this project will not do, is on the [roadmap](roadmap.md).
   ([verifying releases](verifying-releases.md)).
 
 [#219]: https://github.com/claymore666/docker-net-dhcp/issues/219
+[#1456]: https://github.com/claymore666/docker-net-dhcp/issues/1456
 [#1419]: https://github.com/claymore666/docker-net-dhcp/issues/1419
 [#1416]: https://github.com/claymore666/docker-net-dhcp/issues/1416
 [#1412]: https://github.com/claymore666/docker-net-dhcp/issues/1412
