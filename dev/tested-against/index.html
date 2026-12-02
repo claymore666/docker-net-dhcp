@@ -765,6 +765,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Tested cells">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-v280-rc4-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The v2.8.0-rc4 run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1000,6 +1017,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Tested cells">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-v280-rc4-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The v2.8.0-rc4 run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1067,11 +1101,13 @@ network driver) and <code>bridge-ipam</code> and <code>macvlan-ipam</code> (the 
 driver on a bridge or macvlan network). Every cell below ran all five except
 the Fritz.Box, which ran <code>macvlan</code> and <code>macvlan-ipam</code> only.</p>
 <h2 id="tested-cells">Tested cells<a class="headerlink" href="#tested-cells" title="Permanent link">&para;</a></h2>
-<p>Each row is the newest results page that has verdicts for that cell, so the
+<p>Each row is the newest run that has verdicts for that cell, so the
 plugin version differs between rows. The Lab column is the lab release the
 evidence is attached to and, in brackets, the lab commit the run used, which
-need not be the release tag. Counts are rows: one scenario on one shape is
-one row.</p>
+need not be the release tag; <code>after v0.5.0</code> is a commit past that tag, with
+no lab release of its own yet. A run whose results page is not published
+says so in the Results column. Counts are rows: one scenario on one shape
+is one row.</p>
 <table>
 <thead>
 <tr>
@@ -1092,15 +1128,15 @@ one row.</p>
 <tr>
 <td>Kea</td>
 <td><code>kea</code></td>
-<td>Debian 13, Docker 29.9.3</td>
-<td>v2.8.0-rc1</td>
-<td>v0.5.0 (fc5c177)</td>
-<td>2026-11-06</td>
-<td>221</td>
-<td>2</td>
-<td>4</td>
+<td>Debian 13, Docker 29.10.1</td>
+<td>v2.8.0-rc4</td>
+<td>after v0.5.0 (121dfb2)</td>
+<td>2026-12-02</td>
+<td>224</td>
+<td>0</td>
+<td>3</td>
 <td>113</td>
-<td><a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md">page</a>, <a href="https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz">evidence</a></td>
+<td>not published yet</td>
 </tr>
 <tr>
 <td>Kea on an Ubuntu host</td>
@@ -1119,27 +1155,27 @@ one row.</p>
 <td>Kea on a Debian 11 host</td>
 <td><code>host-debian11-docker2010</code></td>
 <td>Debian 11, Docker 20.10.24</td>
-<td>v2.8.0-rc1</td>
-<td>v0.5.0 (fc5c177)</td>
-<td>2026-11-05</td>
-<td>221</td>
+<td>v2.8.0-rc4</td>
+<td>after v0.5.0 (121dfb2)</td>
+<td>2026-12-02</td>
+<td>220</td>
 <td>3</td>
-<td>3</td>
+<td>4</td>
 <td>113</td>
-<td><a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md">page</a>, <a href="https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz">evidence</a></td>
+<td>not published yet</td>
 </tr>
 <tr>
 <td>Kea behind a relay</td>
 <td><code>kea-relay</code></td>
-<td>Debian 13, Docker 29.9.3</td>
-<td>v2.8.0-rc1</td>
-<td>v0.5.0 (fc5c177)</td>
-<td>2026-11-05</td>
-<td>163</td>
-<td>10</td>
+<td>Debian 13, Docker 29.10.1</td>
+<td>v2.8.0-rc4</td>
+<td>after v0.5.0 (121dfb2)</td>
+<td>2026-12-02</td>
+<td>169</td>
+<td>4</td>
 <td>3</td>
 <td>164</td>
-<td><a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md">page</a>, <a href="https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz">evidence</a></td>
+<td>not published yet</td>
 </tr>
 <tr>
 <td>Kea failover pair</td>
@@ -1196,41 +1232,41 @@ one row.</p>
 <tr>
 <td>dnsmasq</td>
 <td><code>dnsmasq</code></td>
-<td>Debian 13, Docker 29.9.3</td>
-<td>v2.8.0-rc1</td>
-<td>v0.5.0 (fc5c177)</td>
-<td>2026-11-06</td>
-<td>221</td>
-<td>3</td>
-<td>3</td>
+<td>Debian 13, Docker 29.10.1</td>
+<td>v2.8.0-rc4</td>
+<td>after v0.5.0 (121dfb2)</td>
+<td>2026-12-02</td>
+<td>220</td>
+<td>2</td>
+<td>5</td>
 <td>113</td>
-<td><a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md">page</a>, <a href="https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz">evidence</a></td>
+<td>not published yet</td>
 </tr>
 <tr>
 <td>dnsmasq on an Ubuntu host</td>
 <td><code>host-ubuntu2404-dnsmasq</code></td>
-<td>Ubuntu 24.04, Docker 29.9.3</td>
-<td>v2.8.0-rc1</td>
-<td>v0.5.0 (fc5c177)</td>
-<td>2026-11-06</td>
-<td>221</td>
-<td>2</td>
+<td>Ubuntu 24.04, Docker 29.10.1</td>
+<td>v2.8.0-rc4</td>
+<td>after v0.5.0 (121dfb2)</td>
+<td>2026-12-02</td>
+<td>217</td>
+<td>6</td>
 <td>4</td>
 <td>113</td>
-<td><a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md">page</a>, <a href="https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz">evidence</a></td>
+<td>not published yet</td>
 </tr>
 <tr>
 <td>udhcpd (BusyBox)</td>
 <td><code>udhcpd</code></td>
-<td>Debian 13, Docker 29.9.3</td>
-<td>v2.8.0-rc1</td>
-<td>v0.5.0 (fc5c177)</td>
-<td>2026-11-05</td>
+<td>Debian 13, Docker 29.10.1</td>
+<td>v2.8.0-rc4</td>
+<td>after v0.5.0 (121dfb2)</td>
+<td>2026-12-02</td>
 <td>111</td>
 <td>0</td>
 <td>0</td>
 <td>229</td>
-<td><a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md">page</a>, <a href="https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz">evidence</a></td>
+<td>not published yet</td>
 </tr>
 <tr>
 <td>Pi-hole</td>
@@ -1248,15 +1284,15 @@ one row.</p>
 <tr>
 <td>OpenWrt</td>
 <td><code>openwrt</code></td>
-<td>Debian 13, Docker 29.9.3</td>
-<td>v2.8.0-rc1</td>
-<td>v0.5.0 (9e83028)</td>
-<td>2026-11-06</td>
-<td>155</td>
-<td>0</td>
+<td>Debian 13, Docker 29.10.1</td>
+<td>v2.8.0-rc4</td>
+<td>after v0.5.0 (121dfb2)</td>
+<td>2026-12-02</td>
+<td>154</td>
+<td>1</td>
 <td>0</td>
 <td>185</td>
-<td><a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1-cell-reruns.md">page</a>, <a href="https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-cell-reruns-evidence.tar.gz">evidence</a></td>
+<td>not published yet</td>
 </tr>
 <tr>
 <td>Windows Server 2025 DHCP</td>
@@ -1286,6 +1322,22 @@ one row.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="the-v280-rc4-run">The v2.8.0-rc4 run<a class="headerlink" href="#the-v280-rc4-run" title="Permanent link">&para;</a></h3>
+<p>Eight cells ran on plugin v2.8.0-rc4, and seven rows above carry their
+results. The Windows cell ran too, but every scenario was BLOCKED (308
+rows, the rest N/A) because the guest's evaluation licence had expired, a fault of the lab's
+image and not a result about the plugin, so its row stays at v2.8.0-rc1.</p>
+<p>The one FAIL in the OpenWrt row is the <code>bridge</code> scenario C3, the DHCP
+server going away past the lease's expiry. It failed once in this run: the
+server's OFFER arrived and the client sent no REQUEST. The same scenario
+passed in the two runs before and in five of five repeats on an idle lab
+host, with the same DISCOVER schedule and the same delayed OFFER. It was
+not reproduced, and no cause in the plugin was found.</p>
+<p>The lab's own reading attributes the other rows that differ from the run
+before to load on the lab host, a race in one of the lab's own judges (scenario C10), a guest that
+needed longer than the lab's three-minute window to reboot, and the known
+Router Advertisement race on engine 20.10 (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1145">#1145</a>). None points at code
+that changed since v2.8.0-rc2.</p>
 <p>This page is written by hand from the lab's results pages and is updated at
 each release (<a href="../release-runbook/">release runbook</a>, step 9a). The lab's
 <a href="https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/README.md">results index</a>
@@ -1312,6 +1364,8 @@ lists every run, including older plugin versions.</p>
 <li>No verdicts yet: the MikroTik RouterOS CHR cell (<code>chr</code>) has written no
   verdicts in any run. Its base image did not build in the v2.6.0-rc2 run,
   and its guest did not answer the lab in the v2.7.0-rc1 run.</li>
+<li>The Windows cell has no v2.8.0-rc4 verdict: its guest's evaluation licence
+  had expired, so every scenario was BLOCKED.</li>
 <li>The Fritz.Box run is one home router with 18 scenarios that do not disturb
   the network: six fixed MAC addresses, no router login, no router setting
   changed, no IPv6, nothing that restarts the Docker host or its engine.

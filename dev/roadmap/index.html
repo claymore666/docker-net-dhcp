@@ -873,10 +873,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#v280-planned" class="md-nav__link">
+  <a href="#v280-released" class="md-nav__link">
     <span class="md-ellipsis">
       
-        v2.8.0, planned
+        v2.8.0, released
       
     </span>
   </a>
@@ -1230,10 +1230,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#v280-planned" class="md-nav__link">
+  <a href="#v280-released" class="md-nav__link">
     <span class="md-ellipsis">
       
-        v2.8.0, planned
+        v2.8.0, released
       
     </span>
   </a>
@@ -1408,8 +1408,8 @@ below decide what is in a release; this page follows them.</p>
 </tr>
 <tr>
 <td>v2.8.0</td>
-<td>planned</td>
-<td>An IPAM-mode restart that keeps the address on a server that files leases by MAC, and renewal behind a DHCP relay</td>
+<td>released</td>
+<td>An IPAM-mode restart that keeps the address on a server that files leases by MAC, renewal behind a DHCP relay, and an <code>ipv6_token</code> option</td>
 <td><a href="https://github.com/claymore666/docker-net-dhcp/milestone/43">milestone 43</a></td>
 </tr>
 </tbody>
@@ -1555,12 +1555,16 @@ below decide what is in a release; this page follows them.</p>
 <li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1417">#1417</a>, the README, the docs index and the testing guide name what the
   real-server lab covers</li>
 </ul>
-<h3 id="v280-planned">v2.8.0, planned<a class="headerlink" href="#v280-planned" title="Permanent link">&para;</a></h3>
+<h3 id="v280-released">v2.8.0, released<a class="headerlink" href="#v280-released" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1416">#1416</a>, IPAM mode: a restarted container keeps its address on a DHCP
   server that files leases by MAC</li>
 <li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1419">#1419</a>, the IPv4 client renews at RENEWING behind a DHCP relay, with
   the dhcp-golib v1.5.2 fix</li>
+<li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1456">#1456</a>, an <code>ipv6_token</code> driver option that fixes the low 64 bits of a
+  container's SLAAC addresses, with the dhcp-golib v1.6.0 fixed
+  identifier</li>
+<li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1433">#1433</a>, a Tested against page with one row per real-server lab cell</li>
 </ul>
 <h2 id="the-release-line">The release line<a class="headerlink" href="#the-release-line" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
@@ -1572,8 +1576,9 @@ below decide what is in a release; this page follows them.</p>
     v25["v2.5&lt;br/&gt;CI, code debt and&lt;br/&gt;prefix delegation"]
     v26["v2.6&lt;br/&gt;IPv6-only networks and&lt;br/&gt;the IPAM IPv6 pool"]
     v27["v2.7&lt;br/&gt;per-container client_id"]
-    v20 --&gt; v21 --&gt; v22 --&gt; v23 --&gt; v24 --&gt; v25 --&gt; v26 --&gt; v27</code></pre>
-<p>v2.0 to v2.7 are released. There are no dates. Every
+    v28["v2.8&lt;br/&gt;IPAM restart hand-over&lt;br/&gt;and ipv6_token"]
+    v20 --&gt; v21 --&gt; v22 --&gt; v23 --&gt; v24 --&gt; v25 --&gt; v26 --&gt; v27 --&gt; v28</code></pre>
+<p>v2.0 to v2.8 are released. There are no dates. Every
 release, patches included, is in
 <a href="https://github.com/claymore666/docker-net-dhcp/blob/main/RELEASE_NOTES.md">the release notes</a>.</p>
 <h2 id="the-bar-every-feature-is-measured-against">The bar every feature is measured against<a class="headerlink" href="#the-bar-every-feature-is-measured-against" title="Permanent link">&para;</a></h2>
