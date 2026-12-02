@@ -239,6 +239,18 @@ for want_pin in 'libssl3>=3\.5\.9-r2' 'libcrypto3>=3\.5\.9-r2'; do
         failures=$((failures + 1))
     fi
 done
+
+# --- the real Dockerfile floors the busybox package family (#1475) ----
+# busybox, busybox-binsh and ssl_client come from one source package and
+# Trivy reports each at r31; a partial floor leaves an alert open.
+for want_pin in 'busybox>=1\.37\.0-r32' 'busybox-binsh>=1\.37\.0-r32' 'ssl_client>=1\.37\.0-r32'; do
+    if DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1 | grep -E "^${want_pin}\$" >/dev/null; then
+        echo "PASS: the Dockerfile's apk pins include ${want_pin//\\/}"
+    else
+        echo "FAIL: the Dockerfile does not floor ${want_pin//\\/} (#1475)"
+        failures=$((failures + 1))
+    fi
+done
 pins=$(DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1)
 if grep -qE '^zlib=1\.4-r0$' <<< "$pins" && grep -qE '^iproute2=' <<< "$pins"; then
     echo "PASS: pins after the quoted floors are still read"
