@@ -8,6 +8,43 @@ The notes below go back to the first release of this project.
 
 [predecessor]: https://github.com/devplayer0/docker-net-dhcp
 
+## v2.8.1
+
+The plugin image requires `busybox`, `busybox-binsh` and `ssl_client` at
+1.37.0-r32 or newer, which fixes CVE-2026-140044. The plugin binary and
+the manifest are the same as v2.8.0's.
+
+### Upgrade notes
+
+**The privilege prompt does not change.** No field `docker plugin upgrade`
+prompts on has moved since v2.0.0. The manifest is the same as v2.8.0's,
+so `docker plugin upgrade` from v2.8.0 asks for nothing new.
+
+<!-- manifest-delta: begin baseline=v2.8.0 -->
+
+| field | v2.8.0 | v2.8.1 | prompted |
+| --- | --- | --- | --- |
+| `linux.capabilities` | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` | no change |
+| `network.type` | `host` | `host` | no change |
+| `ipchost` | `false` | `false` | no change |
+| `pidhost` | `true` | `true` | no change |
+| `mounts` | `/var/run/docker.sock:bind`, `/var/lib/net-dhcp:rbind,rw`, `/var/run/docker:rbind,ro` | `/var/run/docker.sock:bind`, `/var/lib/net-dhcp:rbind,rw`, `/var/run/docker:rbind,ro` | no change |
+| `propagatedmount` | `(absent)` | `(absent)` | no change |
+| `linux.devices` | `(absent)` | `(absent)` | no change |
+| `linux.allowalldevices` | `false` | `false` | no change |
+| `env` | `LOG_LEVEL`, `AWAIT_TIMEOUT`, `DHCPV6_ABSENCE_MEMORY`, `STATE_DIR`, `METRICS_ADDR`, `DOCKER_HOST` | `LOG_LEVEL`, `AWAIT_TIMEOUT`, `DHCPV6_ABSENCE_MEMORY`, `STATE_DIR`, `METRICS_ADDR`, `DOCKER_HOST` | no change |
+
+<!-- manifest-delta: end -->
+
+### Fixed
+
+- The plugin image requires `busybox`, `busybox-binsh` and `ssl_client`
+  at 1.37.0-r32 or newer (a floor, not an exact pin, so an Alpine index
+  update cannot break the build). The v2.8.0 image carried all three at
+  1.37.0-r31 from its `alpine:3.24.4` base, which the image scan reports
+  as CVE-2026-140044 (HIGH); the newest `alpine:3.24` tag still ships
+  r31, so a base bump does not clear it (#1475, PR #1476).
+
 ## v2.8.0
 
 An IPAM-mode restart now keeps the container's address on a DHCP server
@@ -24,8 +61,6 @@ bits of a container's SLAAC addresses (dhcp-golib v1.6.0).
 prompts on has moved since v2.0.0. The manifest is the same as v2.7.0's,
 so `docker plugin upgrade` from v2.7.0 asks for nothing new.
 
-<!-- manifest-delta: begin baseline=v2.7.0 -->
-
 | field | v2.7.0 | v2.8.0 | prompted |
 | --- | --- | --- | --- |
 | `linux.capabilities` | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` | no change |
@@ -37,8 +72,6 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
 | `linux.devices` | `(absent)` | `(absent)` | no change |
 | `linux.allowalldevices` | `false` | `false` | no change |
 | `env` | `LOG_LEVEL`, `AWAIT_TIMEOUT`, `DHCPV6_ABSENCE_MEMORY`, `STATE_DIR`, `METRICS_ADDR`, `DOCKER_HOST` | `LOG_LEVEL`, `AWAIT_TIMEOUT`, `DHCPV6_ABSENCE_MEMORY`, `STATE_DIR`, `METRICS_ADDR`, `DOCKER_HOST` | no change |
-
-<!-- manifest-delta: end -->
 
 | What changed | What it does to you |
 | --- | --- |

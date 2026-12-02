@@ -90,6 +90,12 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # The quotes are needed: unquoted, the shell reads `>` as a redirect.
 # Drop the floors when the base digest ships 3.5.9-r2 or later.
 #
+# busybox, busybox-binsh and ssl_client (one source package, all in the
+# base) are floored at 1.37.0-r32 for the same reason: the base digest
+# ships r31, which the scanner reports as CVE-2026-140044 (#1475). The
+# newest alpine:3.24 tag still ships r31, so the floor is the fix.
+# Drop the floors when the base digest ships 1.37.0-r32 or later.
+#
 # NO SECOND DHCP CLIENT (2.0). 1.x shipped dhcpcd and drove it as a child
 # process; 2.0 leases in-process through the library, so a client that
 # could also lease on the same link is an unmanaged second speaker for
@@ -117,9 +123,12 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # that no non-test file in this repository imports os/exec.
 RUN mkdir -p /run/docker/plugins /var/lib/net-dhcp && \
     apk add --no-cache \
+        'busybox>=1.37.0-r32' \
+        'busybox-binsh>=1.37.0-r32' \
         iproute2=7.0.0-r0 \
         'libcrypto3>=3.5.9-r2' \
         'libssl3>=3.5.9-r2' \
+        'ssl_client>=1.37.0-r32' \
         zlib=1.4-r0 && \
     for c in dhcpcd udhcpc udhcpc6 dhclient dhcpcd6; do \
         p="$(command -v "$c" 2>/dev/null || true)"; \
