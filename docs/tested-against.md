@@ -21,29 +21,51 @@ the Fritz.Box, which ran `macvlan` and `macvlan-ipam` only.
 
 ## Tested cells
 
-Each row is the newest results page that has verdicts for that cell, so the
+Each row is the newest run that has verdicts for that cell, so the
 plugin version differs between rows. The Lab column is the lab release the
 evidence is attached to and, in brackets, the lab commit the run used, which
-need not be the release tag. Counts are rows: one scenario on one shape is
-one row.
+need not be the release tag; `after v0.5.0` is a commit past that tag, with
+no lab release of its own yet. A run whose results page is not published
+says so in the Results column. Counts are rows: one scenario on one shape
+is one row.
 
 | DHCP server | Cell | Docker host | Plugin | Lab | Date | PASS | FAIL | BLOCKED | N/A | Results |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Kea | `kea` | Debian 13, Docker 29.9.3 | v2.8.0-rc1 | v0.5.0 (fc5c177) | 2026-11-06 | 221 | 2 | 4 | 113 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz) |
+| Kea | `kea` | Debian 13, Docker 29.10.1 | v2.8.0-rc4 | after v0.5.0 (121dfb2) | 2026-12-02 | 224 | 0 | 3 | 113 | not published yet |
 | Kea on an Ubuntu host | `host-ubuntu2404` | Ubuntu 24.04, Docker 29.9.2 | v2.7.0-rc2 | v0.4.0 (67c28eb) | 2026-10-30 | 210 | 8 | 4 | 113 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc2.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc2-evidence.tar.gz) |
-| Kea on a Debian 11 host | `host-debian11-docker2010` | Debian 11, Docker 20.10.24 | v2.8.0-rc1 | v0.5.0 (fc5c177) | 2026-11-05 | 221 | 3 | 3 | 113 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz) |
-| Kea behind a relay | `kea-relay` | Debian 13, Docker 29.9.3 | v2.8.0-rc1 | v0.5.0 (fc5c177) | 2026-11-05 | 163 | 10 | 3 | 164 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz) |
+| Kea on a Debian 11 host | `host-debian11-docker2010` | Debian 11, Docker 20.10.24 | v2.8.0-rc4 | after v0.5.0 (121dfb2) | 2026-12-02 | 220 | 3 | 4 | 113 | not published yet |
+| Kea behind a relay | `kea-relay` | Debian 13, Docker 29.10.1 | v2.8.0-rc4 | after v0.5.0 (121dfb2) | 2026-12-02 | 169 | 4 | 3 | 164 | not published yet |
 | Kea failover pair | `kea-ha` | Debian 13, Docker 29.9.2 | v2.7.0-rc2 | v0.4.0 (67c28eb) | 2026-10-30 | 110 | 102 | 19 | 104 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc2.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc2-evidence.tar.gz) |
 | ISC dhcpd | `isc-dhcp` | Debian 13, Docker 29.9.2 | v2.7.0-rc1 | v0.4.0 (b9b179a) | 2026-10-30 | 204 | 14 | 4 | 113 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc1-evidence.tar.gz) |
 | ISC dhcpd on an Ubuntu host | `host-ubuntu2404-isc-dhcp` | Ubuntu 24.04, Docker 29.9.2 | v2.7.0-rc1 | v0.4.0 (b9b179a) | 2026-10-30 | 190 | 21 | 12 | 112 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc1-evidence.tar.gz) |
 | ISC dhcpd failover pair | `isc-failover` | Debian 13, Docker 29.9.2 | v2.7.0-rc1 | v0.4.0 (b9b179a) | 2026-10-30 | 204 | 14 | 8 | 109 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc1-evidence.tar.gz) |
-| dnsmasq | `dnsmasq` | Debian 13, Docker 29.9.3 | v2.8.0-rc1 | v0.5.0 (fc5c177) | 2026-11-06 | 221 | 3 | 3 | 113 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz) |
-| dnsmasq on an Ubuntu host | `host-ubuntu2404-dnsmasq` | Ubuntu 24.04, Docker 29.9.3 | v2.8.0-rc1 | v0.5.0 (fc5c177) | 2026-11-06 | 221 | 2 | 4 | 113 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz) |
-| udhcpd (BusyBox) | `udhcpd` | Debian 13, Docker 29.9.3 | v2.8.0-rc1 | v0.5.0 (fc5c177) | 2026-11-05 | 111 | 0 | 0 | 229 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-evidence.tar.gz) |
+| dnsmasq | `dnsmasq` | Debian 13, Docker 29.10.1 | v2.8.0-rc4 | after v0.5.0 (121dfb2) | 2026-12-02 | 220 | 2 | 5 | 113 | not published yet |
+| dnsmasq on an Ubuntu host | `host-ubuntu2404-dnsmasq` | Ubuntu 24.04, Docker 29.10.1 | v2.8.0-rc4 | after v0.5.0 (121dfb2) | 2026-12-02 | 217 | 6 | 4 | 113 | not published yet |
+| udhcpd (BusyBox) | `udhcpd` | Debian 13, Docker 29.10.1 | v2.8.0-rc4 | after v0.5.0 (121dfb2) | 2026-12-02 | 111 | 0 | 0 | 229 | not published yet |
 | Pi-hole | `pihole` | Debian 13, Docker 29.9.2 | v2.7.0-rc2 | v0.4.0 (67c28eb) | 2026-10-30 | 127 | 3 | 8 | 197 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc2.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc2-evidence.tar.gz) |
-| OpenWrt | `openwrt` | Debian 13, Docker 29.9.3 | v2.8.0-rc1 | v0.5.0 (9e83028) | 2026-11-06 | 155 | 0 | 0 | 185 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1-cell-reruns.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-cell-reruns-evidence.tar.gz) |
+| OpenWrt | `openwrt` | Debian 13, Docker 29.10.1 | v2.8.0-rc4 | after v0.5.0 (121dfb2) | 2026-12-02 | 154 | 1 | 0 | 185 | not published yet |
 | Windows Server 2025 DHCP | `windows` | Debian 13, Docker 29.9.3 | v2.8.0-rc1 | v0.5.0 (aeb0016) | 2026-11-06 | 142 | 2 | 8 | 188 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.5.0/results/v0.5.0-plugin-v2.8.0-rc1-cell-reruns.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.5.0/lab-v0.5.0-plugin-v2.8.0-rc1-cell-reruns-evidence.tar.gz) |
 | Home Fritz.Box, macvlan and macvlan-ipam only | `fritzbox-home` | Debian 13, Docker 26.1.5 | v2.7.0 | v0.4.0 (2c3e925) | 2026-10-31 | 31 | 3 | 0 | 102 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-fritzbox-home.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-fritzbox-home-evidence.tar.gz) |
+
+### The v2.8.0-rc4 run
+
+Eight cells ran on plugin v2.8.0-rc4, and seven rows above carry their
+results. The Windows cell ran too, but every scenario was BLOCKED (308
+rows, the rest N/A) because the guest's evaluation licence had expired, a fault of the lab's
+image and not a result about the plugin, so its row stays at v2.8.0-rc1.
+
+The one FAIL in the OpenWrt row is the `bridge` scenario C3, the DHCP
+server going away past the lease's expiry. It failed once in this run: the
+server's OFFER arrived and the client sent no REQUEST. The same scenario
+passed in the two runs before and in five of five repeats on an idle lab
+host, with the same DISCOVER schedule and the same delayed OFFER. It was
+not reproduced, and no cause in the plugin was found.
+
+The lab's own reading attributes the other rows that differ from the run
+before to load on the lab host, a race in one of the lab's own judges (scenario C10), a guest that
+needed longer than the lab's three-minute window to reboot, and the known
+Router Advertisement race on engine 20.10 ([#1145]). None points at code
+that changed since v2.8.0-rc2.
 
 This page is written by hand from the lab's results pages and is updated at
 each release ([release runbook](release-runbook.md), step 9a). The lab's
@@ -72,6 +94,8 @@ lists every run, including older plugin versions.
 - No verdicts yet: the MikroTik RouterOS CHR cell (`chr`) has written no
   verdicts in any run. Its base image did not build in the v2.6.0-rc2 run,
   and its guest did not answer the lab in the v2.7.0-rc1 run.
+- The Windows cell has no v2.8.0-rc4 verdict: its guest's evaluation licence
+  had expired, so every scenario was BLOCKED.
 - The Fritz.Box run is one home router with 18 scenarios that do not disturb
   the network: six fixed MAC addresses, no router login, no router setting
   changed, no IPv6, nothing that restarts the Docker host or its engine.
@@ -81,3 +105,5 @@ lists every run, including older plugin versions.
   Ubuntu 24.04, and engine versions other than the ones listed.
 - A cell is not re-run for every plugin version, so a row can be behind
   the newest plugin release.
+
+[#1145]: https://github.com/claymore666/docker-net-dhcp/issues/1145
