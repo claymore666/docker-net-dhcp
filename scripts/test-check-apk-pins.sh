@@ -227,17 +227,75 @@ else
     failures=$((failures + 1))
 fi
 
-# --- the real Dockerfile pins libssl3 and libcrypto3 (#1464) -----------
-# Trivy reports both at 3.5.9-r0; pinning one leaves the other flagged.
-# 3.5.9-r1 left the index on 2026-12-01 and builds failed on it (#1464).
-for want_pin in 'libssl3=3\.5\.9-r2' 'libcrypto3=3\.5\.9-r2'; do
+# --- the real Dockerfile floors libssl3 and libcrypto3 (#1464) --------
+# Trivy reports both at 3.5.9-r0; flooring one leaves the other flagged.
+# Exact pins broke every build twice (3.5.9-r1 and -r2 left the index), so
+# the form is a floor, and a lowered or dropped floor must go red here.
+for want_pin in 'libssl3>=3\.5\.9-r2' 'libcrypto3>=3\.5\.9-r2'; do
     if DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1 | grep -E "^${want_pin}\$" >/dev/null; then
         echo "PASS: the Dockerfile's apk pins include ${want_pin//\\/}"
     else
-        echo "FAIL: the Dockerfile does not pin ${want_pin//\\/} (#1464)"
+        echo "FAIL: the Dockerfile does not floor ${want_pin//\\/} (#1464)"
         failures=$((failures + 1))
     fi
 done
+pins=$(DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1)
+if grep -qE '^zlib=1\.4-r0$' <<< "$pins" && grep -qE '^iproute2=' <<< "$pins"; then
+    echo "PASS: pins after the quoted floors are still read"
+else
+    echo "FAIL: a floor ended the apk list; later pins dropped (#1464)"
+    failures=$((failures + 1))
+fi
+
+# --- floor semantics (#1464) -------------------------------------------
+FL="$TMP/Dockerfile.floor"
+cat > "$FL" <<'EOF'
+FROM alpine:3.20
+RUN apk add --no-cache \
+        'libssl3>=3.5.9-r2' \
+        zlib=1.4-r0 && \
+    n=3
+EOF
+pins=$(DOCKERFILE="$FL" bash "$CHECK" --list-pins 2>&1)
+if [ "$pins" = $'libssl3>=3.5.9-r2\nzlib=1.4-r0' ]; then
+    echo "PASS: a quoted floor is read and the pin after it survives"
+else
+    echo "FAIL: floor parse"; printf '%s\n' "$pins" | sed 's/^/    /'
+    failures=$((failures + 1))
+fi
+UQ="$TMP/Dockerfile.unquoted"
+sed "s/'//g" "$FL" > "$UQ"
+DOCKERFILE="$UQ" bash "$CHECK" --list-pins > "$TMP/out" 2>&1
+if [ $? -eq 2 ] && grep -q "libssl3>=3.5.9-r2' is unquoted" "$TMP/out"; then
+    echo "PASS: an unquoted floor fails loudly, exit 2 (the shell would eat it)"
+else
+    echo "FAIL: an unquoted floor was accepted"; sed 's/^/    /' "$TMP/out"
+    failures=$((failures + 1))
+fi
+DF_SAVE="$DF"; DF="$FL"
+check "floor below the newest offered version is OK, --strict exits 0" 0 "--strict" \
+$'libssl3\t3.5.10-r0:\t<\nzlib\t1.4-r0:\t=\n' \
+"All apk pins current."
+check "floor equal to the newest offered version is OK" 0 "--strict" \
+$'libssl3\t3.5.9-r2:\t=\nzlib\t1.4-r0:\t=\n' \
+"All apk pins current."
+check "floor above anything offered is reported, --strict exits 1" 1 "--strict" \
+$'libssl3\t3.5.9-r1:\t>\nzlib\t1.4-r0:\t=\n' \
+"floor not in the index"
+check "floor with no candidate in the index is reported" 1 "--strict" \
+$'libssl3\t\nzlib\t1.4-r0:\t=\n' \
+"not found in index"
+DF="$DF_SAVE"
+# Real in-image query: a floor argument is split by name and compared
+# against the newest offered version (shim from the block above).
+got=$(PATH="$TMP/shim:$PATH" POLICY_DIR="$TMP/policy" sh "$NEWEST" 'musl>=1.2.6-r2' 'musl>=1.2.7-r0')
+want=$'musl\t1.2.6-r3\t<\nmusl\t1.2.6-r3\t>'
+if [ "$got" = "$want" ]; then
+    echo "PASS: the in-image query accepts floor arguments"
+else
+    echo "FAIL: apk-newest-available.sh floor output differs"; printf '%s\n' "$got" | sed 's/^/    /'
+    failures=$((failures + 1))
+fi
 
 # --- the CRON CALLER must pass --strict (#742) -------------------------
 # The report-only mode above is correct for a human at a terminal and

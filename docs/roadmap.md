@@ -18,7 +18,7 @@ below decide what is in a release; this page follows them.
 | v2.6.0 | released | Networks without an IPv4 pool, an IPv6 pool in the IPAM shape, and the CI consolidation | [milestone 39](https://github.com/claymore666/docker-net-dhcp/milestone/39) |
 | v2.6.1 | released | IPv6 address lifetimes and removal conditions, and the Docker Hub description check | [milestone 41](https://github.com/claymore666/docker-net-dhcp/milestone/41) |
 | v2.7.0 | released | A per-container `client_id` option, the EBUSY error that names the children, and the SLAAC prefix route | [milestone 42](https://github.com/claymore666/docker-net-dhcp/milestone/42) |
-| v2.8.0 | planned | An IPAM-mode restart that keeps the address on a server that files leases by MAC, and renewal behind a DHCP relay | [milestone 43](https://github.com/claymore666/docker-net-dhcp/milestone/43) |
+| v2.8.0 | released | An IPAM-mode restart that keeps the address on a server that files leases by MAC, renewal behind a DHCP relay, and an `ipv6_token` option | [milestone 43](https://github.com/claymore666/docker-net-dhcp/milestone/43) |
 
 ### v2.3.0, released
 
@@ -161,12 +161,16 @@ below decide what is in a release; this page follows them.
 - [#1417], the README, the docs index and the testing guide name what the
   real-server lab covers
 
-### v2.8.0, planned
+### v2.8.0, released
 
 - [#1416], IPAM mode: a restarted container keeps its address on a DHCP
   server that files leases by MAC
 - [#1419], the IPv4 client renews at RENEWING behind a DHCP relay, with
   the dhcp-golib v1.5.2 fix
+- [#1456], an `ipv6_token` driver option that fixes the low 64 bits of a
+  container's SLAAC addresses, with the dhcp-golib v1.6.0 fixed
+  identifier
+- [#1433], a Tested against page with one row per real-server lab cell
 
 ## The release line
 
@@ -180,10 +184,11 @@ flowchart LR
     v25["v2.5<br/>CI, code debt and<br/>prefix delegation"]
     v26["v2.6<br/>IPv6-only networks and<br/>the IPAM IPv6 pool"]
     v27["v2.7<br/>per-container client_id"]
-    v20 --> v21 --> v22 --> v23 --> v24 --> v25 --> v26 --> v27
+    v28["v2.8<br/>IPAM restart hand-over<br/>and ipv6_token"]
+    v20 --> v21 --> v22 --> v23 --> v24 --> v25 --> v26 --> v27 --> v28
 ```
 
-v2.0 to v2.7 are released. There are no dates. Every
+v2.0 to v2.8 are released. There are no dates. Every
 release, patches included, is in
 [the release notes](https://github.com/claymore666/docker-net-dhcp/blob/main/RELEASE_NOTES.md).
 
@@ -460,6 +465,8 @@ project does, that review is where it gets corrected.
 [#1416]: https://github.com/claymore666/docker-net-dhcp/issues/1416
 [#1417]: https://github.com/claymore666/docker-net-dhcp/issues/1417
 [#1419]: https://github.com/claymore666/docker-net-dhcp/issues/1419
+[#1433]: https://github.com/claymore666/docker-net-dhcp/issues/1433
+[#1456]: https://github.com/claymore666/docker-net-dhcp/issues/1456
 [moby/moby#52866]: https://github.com/moby/moby/pull/52866
 [moby/moby#52870]: https://github.com/moby/moby/issues/52870
 [moby/moby#52871]: https://github.com/moby/moby/pull/52871

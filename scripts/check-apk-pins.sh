@@ -17,8 +17,13 @@
 # successful ones), and the report sat in a log. The plain form is for a
 # human at a terminal, who is by definition already looking.
 #
-# Pins live in the form `pkg=ver-rN` inside the `apk add --no-cache`
-# block of Dockerfile. We extract the alpine base from the runtime
+# Pins live in the form `pkg=ver-rN` (exact) or `'pkg>=ver-rN'` (floor,
+# quoted so the shell does not read `>` as a redirect) inside the
+# `apk add --no-cache` block of Dockerfile. A floor is satisfied by any
+# newer version, so it never goes stale: it fails only when the index
+# offers nothing at or above it (#1464).
+#
+# We extract the alpine base from the runtime
 # stage's FROM line so the check tracks whatever the Dockerfile
 # actually pins (no separate config to drift).
 #
@@ -69,13 +74,16 @@ mapfile -t PARSED < <(awk '
         for (k = 1; k <= n; k++) {
             t = tok[k]
             if (t == "" || t == "\\") continue
+            raw = t
+            gsub(/^[\047"]+|[\047"]+$/, "", t)
             if (!in_apk) {
                 if (t == "apk" && tok[k + 1] == "add") { in_apk = 1; run = 1; k++ }
-                else if (run && t ~ /^[A-Za-z0-9][A-Za-z0-9._+-]*=[0-9][A-Za-z0-9._+~]*-r[0-9]+$/) print "SUSPECT\t" NR "\t" t
+                else if (run && t ~ /^[A-Za-z0-9][A-Za-z0-9._+-]*>?=[0-9][A-Za-z0-9._+~]*-r[0-9]+$/) print "SUSPECT\t" NR "\t" t
                 continue
             }
             if (t ~ /^-/) continue
-            if (t ~ /^[A-Za-z0-9][A-Za-z0-9._+-]*=[0-9][A-Za-z0-9._+~-]*$/) { print "PIN\t" t; continue }
+            if (t ~ /^[A-Za-z0-9][A-Za-z0-9._+-]*>=/ && raw == t) { print "UNQUOTED\t" NR "\t" t; continue }
+            if (t ~ /^[A-Za-z0-9][A-Za-z0-9._+-]*>?=[0-9][A-Za-z0-9._+~-]*$/) { print "PIN\t" t; continue }
             if (t ~ /^[A-Za-z0-9][A-Za-z0-9._+-]*$/) continue
             in_apk = 0
         }
@@ -91,6 +99,10 @@ for row in "${PARSED[@]}"; do
         SUSPECT$'\t'*)
             IFS=$'\t' read -r _ lineno tokn <<< "$row"
             echo "$DOCKERFILE:$lineno: '$tokn' looks like an apk pin but stands after a shell operator, so it is not checked; put it in the apk add list" >&2
+            suspect=1 ;;
+        UNQUOTED$'\t'*)
+            IFS=$'\t' read -r _ lineno tokn <<< "$row"
+            echo "$DOCKERFILE:$lineno: '$tokn' is unquoted, so the shell reads '>' as a redirect and apk never sees the floor; quote it" >&2
             suspect=1 ;;
     esac
 done
@@ -132,15 +144,24 @@ while IFS=$'\t' read -r name avail cmp; do
     # instead of being falsely flagged as drifted (#169).
     avail="${avail%:}"
     pinned=""
+    floor=0
     for p in "${PINS[@]}"; do
-        if [[ "${p%%=*}" == "$name" ]]; then pinned="${p#*=}"; fi
+        if [[ "${p%%[>=]*}" == "$name" ]]; then
+            pinned="${p#*=}"
+            if [[ "$p" == *">="* ]]; then floor=1; else floor=0; fi
+        fi
     done
     if [[ -z "$avail" ]]; then
         printf "  %-20s pinned=%-15s available=?  (not found in index — bad pin?)\n" "$name" "$pinned"
         drift=1
         continue
     fi
-    if [[ "$pinned" == "$avail" ]]; then
+    if [[ $floor -eq 1 && "$cmp" != ">" ]]; then
+        printf "  %-20s floor>=%-12s newest in index=%s  OK\n" "$name" "$pinned" "$avail"
+    elif [[ $floor -eq 1 ]]; then
+        printf "  %-20s floor>=%-12s newest in index=%s  ← floor not in the index (bad pin or index lag)\n" "$name" "$pinned" "$avail"
+        drift=1
+    elif [[ "$pinned" == "$avail" ]]; then
         printf "  %-20s pinned=%-15s OK\n" "$name" "$pinned"
     elif [[ "$cmp" == ">" ]]; then
         printf "  %-20s pinned=%-15s newest in index=%s  ← pin not in the index (bad pin or index lag)\n" "$name" "$pinned" "$avail"

@@ -105,11 +105,13 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   (indirect, was v1.45.0); the image builds on `alpine:3.24.4` (was
   3.24.3) and a new `golang:1.27.4-alpine` digest. The manifest and the
   plugin's behaviour are unchanged (PR #1454, PR #1453, PR #1448).
-- The plugin image pins `libssl3` and `libcrypto3` 3.5.9-r2. The image
+- The plugin image requires `libssl3` and `libcrypto3` at 3.5.9-r2 or
+  newer (a floor, not an exact pin, so an Alpine index update cannot
+  break the build); the base image's 3.5.9-r0 is refused. The image
   scan reported five OpenSSL advisories (CVE-2026-107496, CVE-2026-95691,
   CVE-2026-95692, CVE-2026-88822, CVE-2026-88823) against the 3.5.9-r0
   that the `alpine:3.24.4` base ships. The plugin does not link OpenSSL
-  (#1464, PR #1465).
+  (#1464, PR #1465, PR #1473).
 
 ### CI
 
@@ -122,7 +124,10 @@ so `docker plugin upgrade` from v2.7.0 asks for nothing new.
   cell with the plugin version, the lab version, the date, the verdict
   counts and a link to the results page. The README and the testing
   guide link to it, and the release runbook runs each rc through the lab
-  before the final tag (#1433, PR #1434).
+  before the final tag (#1433, PR #1434). The page carries the rows of the
+  lab run on v2.8.0-rc4. Its one FAIL in the OpenWrt row, scenario C3 on
+  `bridge`, passed in five of five repeats, and no cause in the plugin was
+  found. The README, the docs index and the roadmap list v2.8.0 as released.
 - The release workflow's step that publishes the Hub alias copies the
   manifest and its referrers again before each failed signature re-read.
   In the v2.8.0-rc2 run the copy ran 7 s after signing and left out the
