@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 # Runs INSIDE the alpine image (fed to `sh -s` on stdin by
-# check-apk-pins.sh): for each `name=version` argument print
+# check-apk-pins.sh): for each `name=version` or `name>=version` argument print
 # `name<TAB>newest-version-a-repository-offers<TAB>cmp`, where cmp is
 # `apk version -t PINNED NEWEST` (`<`, `=`, `>`).
 #
@@ -16,7 +16,7 @@
 
 apk update -q >/dev/null
 for p in "$@"; do
-    name="${p%%=*}"
+    name="${p%%[>=]*}"
     avail=""
     for v in $(apk policy "$name" 2>/dev/null | awk '
         /^  [^ ]/ { v = $1; sub(/:$/, "", v) }

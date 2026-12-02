@@ -82,9 +82,13 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # scanner reports as CVE-2026-4738, fixed in 1.4-r0 (#1438). Drop the
 # pin when the base digest ships zlib 1.4-r0 or later.
 #
-# libssl3 and libcrypto3 are pinned because the base digest ships
-# 3.5.9-r0, which the scanner reports; 3.5.9-r2 fixes it (#1464). Drop
-# the pins when the base digest ships 3.5.9-r2 or later.
+# libssl3 and libcrypto3 carry a floor, not an exact pin: the base digest
+# ships 3.5.9-r0, which the scanner reports, and 3.5.9-r2 fixes it
+# (#1464). Alpine removed 3.5.9-r1 and then 3.5.9-r2 from the index
+# within two days, and each exact pin broke every image build. The
+# floor takes whatever fixed build the index holds and still refuses r0.
+# The quotes are needed: unquoted, the shell reads `>` as a redirect.
+# Drop the floors when the base digest ships 3.5.9-r2 or later.
 #
 # NO SECOND DHCP CLIENT (2.0). 1.x shipped dhcpcd and drove it as a child
 # process; 2.0 leases in-process through the library, so a client that
@@ -114,8 +118,8 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 RUN mkdir -p /run/docker/plugins /var/lib/net-dhcp && \
     apk add --no-cache \
         iproute2=7.0.0-r0 \
-        libcrypto3=3.5.9-r2 \
-        libssl3=3.5.9-r2 \
+        'libcrypto3>=3.5.9-r2' \
+        'libssl3>=3.5.9-r2' \
         zlib=1.4-r0 && \
     for c in dhcpcd udhcpc udhcpc6 dhclient dhcpcd6; do \
         p="$(command -v "$c" 2>/dev/null || true)"; \
