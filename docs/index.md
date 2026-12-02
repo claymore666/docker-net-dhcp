@@ -31,8 +31,8 @@ This is the successor of `devplayer0/docker-net-dhcp`, not a patched copy:
 
 ```bash
 sudo mkdir -p /var/lib/net-dhcp                      # once per host
-docker plugin install ghcr.io/claymore666/docker-net-dhcp:v2.8.0   # -arm64 on arm64
-docker network create -d ghcr.io/claymore666/docker-net-dhcp:v2.8.0 \
+docker plugin install ghcr.io/claymore666/docker-net-dhcp:v2.8.1   # -arm64 on arm64
+docker network create -d ghcr.io/claymore666/docker-net-dhcp:v2.8.1 \
   --ipam-driver null -o mode=macvlan -o parent=eth0 lan-dhcp
 docker run --rm -ti --network lan-dhcp alpine ip address show
 ```
@@ -127,7 +127,9 @@ DHCP server that files leases by MAC ([#1416]), a fix for renewal behind
 a DHCP relay ([#1419]) and an `ipv6_token` driver option that fixes the
 low 64 bits of a container's SLAAC addresses ([#1456])
 ([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/43)).
-No later release has a milestone yet. The full list,
+v2.8.1 is planned: the plugin image requires `busybox`, `busybox-binsh`
+and `ssl_client` at 1.37.0-r32 or newer for CVE-2026-140044 ([#1475])
+([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/44)). The full list,
 with what this project will not do, is on the [roadmap](roadmap.md).
 
 ## How to check any of this
@@ -144,6 +146,7 @@ with what this project will not do, is on the [roadmap](roadmap.md).
 
 [#219]: https://github.com/claymore666/docker-net-dhcp/issues/219
 [#1456]: https://github.com/claymore666/docker-net-dhcp/issues/1456
+[#1475]: https://github.com/claymore666/docker-net-dhcp/issues/1475
 [#1419]: https://github.com/claymore666/docker-net-dhcp/issues/1419
 [#1416]: https://github.com/claymore666/docker-net-dhcp/issues/1416
 [#1412]: https://github.com/claymore666/docker-net-dhcp/issues/1412
@@ -234,16 +237,16 @@ with what this project will not do, is on the [roadmap](roadmap.md).
 sudo mkdir -p /var/lib/net-dhcp
 
 # amd64
-docker plugin install ghcr.io/claymore666/docker-net-dhcp:v2.8.0
+docker plugin install ghcr.io/claymore666/docker-net-dhcp:v2.8.1
 # arm64
-docker plugin install ghcr.io/claymore666/docker-net-dhcp:v2.8.0-arm64
+docker plugin install ghcr.io/claymore666/docker-net-dhcp:v2.8.1-arm64
 ```
 
 One network, created once. `macvlan` needs only a host NIC; `bridge`
 wants a bridge you bring yourself ([Bridge mode](bridge-mode.md)):
 
 ```bash
-docker network create -d ghcr.io/claymore666/docker-net-dhcp:v2.8.0 \
+docker network create -d ghcr.io/claymore666/docker-net-dhcp:v2.8.1 \
   --ipam-driver null -o mode=macvlan -o parent=eth0 lan-dhcp
 
 docker run --rm -ti --network lan-dhcp alpine ip address show
@@ -256,8 +259,8 @@ goes into Docker's own address management, which makes `--ip` and
 Compose's `ipv4_address` work.
 
 ```bash
-docker network create -d ghcr.io/claymore666/docker-net-dhcp:v2.8.0 \
-  --ipam-driver ghcr.io/claymore666/docker-net-dhcp:v2.8.0 \
+docker network create -d ghcr.io/claymore666/docker-net-dhcp:v2.8.1 \
+  --ipam-driver ghcr.io/claymore666/docker-net-dhcp:v2.8.1 \
   -o mode=macvlan -o parent=eth0 lan-dhcp
 ```
 
