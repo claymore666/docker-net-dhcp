@@ -76,6 +76,13 @@
 #      defect as a `run:` line. `git fetch` and `git show` are the shape
 #      that is kept -- they move objects, not a working tree.
 #
+#   7. THE THIRD SUBJECT (#1479), `check-code-scanning-alerts.sh`, takes
+#      rules 2, 3, 5 and 6 as the engine verdict does. For all three
+#      subjects the step that runs the script carries no `if:`, and no
+#      publisher or ancestor of one carries a job `if:` calling
+#      always(), failure() or cancelled(): either lets a publisher run
+#      while the judgement was skipped or refused.
+#
 # `needs:` is the ordering primitive on purpose. "The step is earlier in the
 # file" orders nothing across jobs, and every publishing job in this workflow
 # is a separate job.
@@ -171,6 +178,8 @@ INVOCATION = invocation_re('scripts/release-body.sh')
 # that. This is the rule that would otherwise be held only by CodeQL,
 # which reports the shape after a push and not in the lane.
 VERDICT = invocation_re('scripts/production-shape-verdict.sh')
+ALERTS = invocation_re('scripts/check-code-scanning-alerts.sh')
+STATUS_FN = re.compile(r'\b(always|failure|cancelled)\s*\(')
 EXPRESSION = re.compile(r'\$\{\{')
 # Tree-materialising git, in command position (see INVOCATION above).
 CHECKOUT_CMD = re.compile(
@@ -225,6 +234,8 @@ def checkouts_of(job):
 publishers = {}     # name -> why
 judges = []
 verdict_judges = []   # jobs that read the production-shape verdict (#1014)
+alert_judges = []     # jobs that read the code-scanning alerts (#1479)
+guarded_steps = []    # (job, step name, if) for every step running a subject
 invocations = []    # (job, step name, directory, full text)
 for name, job in jobs.items():
     if not isinstance(job, dict):
@@ -248,11 +259,16 @@ for name, job in jobs.items():
                                     '%sscripts/release-body.sh' % hit.group(1)))
             if VERDICT.search(run):
                 verdict_judges.append(name)
+            if ALERTS.search(run):
+                alert_judges.append(name)
+            if (INVOCATION.search(run) or VERDICT.search(run) or ALERTS.search(run)) and 'if' in st:
+                guarded_steps.append((name, st.get('name') or 'unnamed step', st.get('if')))
     if why:
         publishers[name] = why
 
 judges = sorted(set(judges))
 verdict_judges = sorted(set(verdict_judges))
+alert_judges = sorted(set(alert_judges))
 
 if not judges:
     print("::error title=Release refusal order cannot be judged::no job in %s runs release-body.sh. The release "
@@ -266,6 +282,13 @@ if not verdict_judges:
           "Either the engine the deployment runs is no longer driven before publishing -- the defect that put "
           "v2.2.0 on the registries with a network mode that could not be created there -- or the script was "
           "renamed and this gate now orders nothing. Either way it is not a pass." % path, file=sys.stderr)
+    sys.exit(2)
+
+if not alert_judges:
+    print("::error title=Release refusal order cannot be judged::no job in %s runs check-code-scanning-alerts.sh. "
+          "Either a release can publish while a HIGH or CRITICAL code-scanning alert is open -- the defect that "
+          "shipped v2.8.0 with one (#1479) -- or the script was renamed and this gate now orders nothing. Either "
+          "way it is not a pass." % path, file=sys.stderr)
     sys.exit(2)
 
 if not publishers:
@@ -323,8 +346,39 @@ for j in verdict_judges:
         print("FAIL  job `%s` both reads the production-shape verdict and publishes (%s)." % (j, '; '.join(publishers[j])), file=sys.stderr)
         print("      `needs:` orders jobs, not steps; a verdict sharing a job with the push is not ordered before it.", file=sys.stderr)
 
-# Rule 6 -- a judging job tolerates nothing, for either subject.
-for j in sorted(set(judges) | set(verdict_judges)):
+# Rules 2 and 3 for the third subject (#1479).
+for name in sorted(publishers):
+    anc = ancestors(name)
+    covering = [j for j in alert_judges if j in anc]
+    if covering:
+        print("      %-24s alerts judged first by: %s" % (name, ', '.join(covering)))
+        continue
+    fail = 1
+    print("FAIL  job `%s` publishes (%s) but no job reading the code-scanning alerts is among its needs:." % (name, '; '.join(publishers[name])), file=sys.stderr)
+    print("      Its ancestors are: %s. Alert jobs: %s." % (', '.join(sorted(anc)) or '(none)', ', '.join(alert_judges)), file=sys.stderr)
+    print("      A refusal that arrives after this job has run arrives after the images exist.", file=sys.stderr)
+
+for j in alert_judges:
+    if j in publishers:
+        fail = 1
+        print("FAIL  job `%s` both reads the code-scanning alerts and publishes (%s)." % (j, '; '.join(publishers[j])), file=sys.stderr)
+        print("      `needs:` orders jobs, not steps; a refusal sharing a job with the push is not ordered before it.", file=sys.stderr)
+
+# Rule 7 -- nothing lets a publisher run past a skipped or refused judgement.
+for job_name, step_name, cond in guarded_steps:
+    fail = 1
+    print("FAIL  job `%s` runs a release judgement in step `%s` under `if: %s`." % (job_name, step_name, cond), file=sys.stderr)
+    print("      A skipped step leaves its job green, so every publisher downstream runs without the judgement.", file=sys.stderr)
+for name in sorted(publishers):
+    for j in sorted(ancestors(name) | {name}):
+        cond = (jobs.get(j) or {}).get('if')
+        if cond is not None and STATUS_FN.search(str(cond)):
+            fail = 1
+            print("FAIL  job `%s` (publisher `%s` or its ancestor) carries `if: %s`." % (j, name, cond), file=sys.stderr)
+            print("      A status function runs the job after a failed `needs:`, so a refusal upstream no longer stops it.", file=sys.stderr)
+
+# Rule 6 -- a judging job tolerates nothing, for any subject.
+for j in sorted(set(judges) | set(verdict_judges) | set(alert_judges)):
     for where in tolerances_of(j, jobs.get(j) or {}):
         fail = 1
         print("FAIL  judging job `%s` carries continue-on-error on %s." % (j, where), file=sys.stderr)
@@ -353,7 +407,7 @@ for job_name, step_name, where, text in invocations:
     print("      %-24s runs %-40s from `%s` (this workflow's own ref)" % (job_name, text, where))
 
 # Rule 5 -- the pre-flight judge checks out no tree the trigger names.
-preflight = sorted(j for j in (set(judges) | set(verdict_judges))
+preflight = sorted(j for j in (set(judges) | set(verdict_judges) | set(alert_judges))
                    if any(j in ancestors(p_) for p_ in publishers))
 if not preflight:
     # Rule 2 has already said why, in terms an operator can act on; do not
@@ -393,7 +447,8 @@ if fail:
     sys.exit(1)
 
 print("PASS  %d publishing job(s) in %s all descend from the release-body judgement in %s and from the "
-      "production-shape verdict in %s; %d invocation(s) run this workflow's own copy; pre-flight judge(s) %s "
-      "check out no trigger-named tree"
-      % (len(publishers), path, ', '.join(judges), ', '.join(verdict_judges), len(invocations), ', '.join(preflight)))
+      "production-shape verdict in %s and from the code-scanning alerts in %s; %d invocation(s) run this "
+      "workflow's own copy; pre-flight judge(s) %s check out no trigger-named tree"
+      % (len(publishers), path, ', '.join(judges), ', '.join(verdict_judges), ', '.join(alert_judges),
+         len(invocations), ', '.join(preflight)))
 PY
