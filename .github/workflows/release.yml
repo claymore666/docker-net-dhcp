@@ -312,6 +312,31 @@ jobs:
             --event "$GITHUB_EVENT_NAME" --target "$TAG" \
             --tree .resolver --ref refs/pin-under-judgement
 
+  # No rc or final publishes while a HIGH or CRITICAL code-scanning alert
+  # is open on the default branch (#1479): v2.8.0 shipped hours after
+  # Trivy opened one (#1475). No `if:`, so a dispatch takes the same gate;
+  # production-shape and both builds need this job, so a refusal lands
+  # before its wait and before any push. Remedy: docs/release-runbook.md.
+  code-scanning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      security-events: read   # list code-scanning alerts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .alert-gate
+          sparse-checkout: |
+            scripts/check-code-scanning-alerts.sh
+            scripts/gatelib.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Refuse while a HIGH or CRITICAL code-scanning alert is open
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .alert-gate/scripts/check-code-scanning-alerts.sh "$GITHUB_REPOSITORY"
+
   # THE ENGINE THE DEPLOYMENT RUNS, BEFORE THE IMAGES GO OUT (#1014).
   #
   # v2.2.0 passed the integration suite, the arm64 suite and the engine
@@ -361,7 +386,7 @@ jobs:
   # scripts/engine-baseline.sh, so this gate adds no network shape of
   # its own and cannot drift from the document.
   production-shape:
-    needs: resolve
+    needs: [resolve, code-scanning]
     runs-on: ubuntu-latest
     # Two serialised lanes of the slowest measured length, plus ten
     # minutes for the steps around the wait (#1205). The check that holds
@@ -499,7 +524,7 @@ jobs:
     # for step. scripts/check-runbook-release-steps.sh reads THIS line,
     # not a declaration in the page, so the page cannot drop a job from
     # the comparison by no longer describing it.
-    needs: [resolve, production-shape]
+    needs: [resolve, code-scanning, production-shape]
     runs-on: ubuntu-latest
     # The Hub alias step can run 12 min waiting for the signature (#1459); the
     # slowest of 58 release jobs measured 2026-11-26 ran 3.7 min.
@@ -1076,7 +1101,7 @@ jobs:
   # release: a skipped `release-arm64` never reached its own steps, so
   # an amd64 failure hid whatever arm64 would have said.
   release-arm64:
-    needs: [resolve, production-shape]
+    needs: [resolve, code-scanning, production-shape]
     runs-on: ubuntu-24.04-arm
     # Same Hub alias wait as the release job (#1459).
     timeout-minutes: 30
