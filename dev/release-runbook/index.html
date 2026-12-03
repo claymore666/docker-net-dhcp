@@ -1558,7 +1558,8 @@ to run.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>main<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>pull<span class="w"> </span>--ff-only<span class="w">      </span><span class="c1"># the release commit</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>tag<span class="w"> </span>-s<span class="w"> </span>v1.0.0-rc1<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;v1.0.0-rc1&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v1.0.0-rc1
 </code></pre></div>
-<p>Watch the run; every job must be green: <strong>resolve</strong>, since #1014
+<p>Watch the run; every job must be green: <strong>resolve</strong>, since #1479
+<strong>code-scanning</strong>, since #1014
 <strong>production-shape</strong> (both builds wait on it), <strong>release</strong> and
 <strong>verify-install</strong>, since v1.7.0
 <strong>release-arm64</strong> / <strong>verify-install-arm64</strong>, since #776
@@ -1569,6 +1570,14 @@ since #736 <strong>promote-latest</strong>, which an rc now reaches, and
 <strong>github-release</strong>, which publishes an rc as a draft (#469). The last
 step of promote-latest, <em>Assert a pre-release did not move :latest</em>, is
 the one that proves the dry-run stayed a dry-run.</p>
+<p><strong>Open code-scanning alerts stop the release</strong> (#1479). The
+<strong>code-scanning</strong> job reads the open code-scanning alerts on the
+default branch, from every tool, and refuses the rc or final tag,
+pushed or dispatched, while one is HIGH or CRITICAL. It runs before
+anything is built or published, and its log names each alert: rule,
+tool, severity and link. The remedy is to fix the alert, or to dismiss
+it with a reason in the repository's code-scanning UI, then re-run the
+workflow. A failed or empty read of the alert list also refuses.</p>
 <p><strong>The rc tag also starts the arm64 integration lane</strong> (#531): pushing
 it triggers <code>integration-arm64</code> on its own. Nothing to dispatch, and
 nothing to remember: the tag is the gate, so what the rc proves follows
@@ -2172,7 +2181,9 @@ be true.</p>
     <a href="https://github.com/claymore666/docker-net-dhcp/actions/workflows/release.yml">https://github.com/claymore666/docker-net-dhcp/actions/workflows/release.yml</a>.
     Expected steps, under the names the run shows. Tag resolution is its
     own job: <strong>resolve</strong> runs first and has one step, <em>Resolve release
-    tag</em>. Then <strong>production-shape</strong> reads the engine-matrix row recorded
+    tag</em>. Beside it, <strong>code-scanning</strong> refuses while a HIGH or CRITICAL
+    code-scanning alert is open (#1479; see the rc section above). Then
+    <strong>production-shape</strong> reads the engine-matrix row recorded
     for the tag's commit (#1014); both builds wait on it, so when it is
     red nothing was built or published. The <strong>release</strong>
     job then runs, in this order: checkout → setup-go → Log in to GHCR →
