@@ -194,7 +194,8 @@ with what this project will not do, is on the [roadmap](roadmap.md).
   bind source, so without it the install fails at start-up and leaves the
   plugin **installed but disabled**, after which the identical command
   answers only `plugin ... already exists` and names nothing. Recovery:
-  [the reference](reference.md#install-upgrade-uninstall).
+  [the reference](reference.md#install-upgrade-uninstall). The directory
+  [can live elsewhere](reference.md#moving-the-state-directory-on-the-host).
 - **Architecture.** `linux/amd64` on the bare tag, `linux/arm64` on the
   `-arm64` tag. A Docker plugin cannot be installed from a
   multi-architecture manifest list, so the tag is how the architecture is

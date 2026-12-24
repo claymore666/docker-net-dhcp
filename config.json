@@ -77,12 +77,16 @@
             ]
         },
         {
+            "name": "state",
             "source": "/var/lib/net-dhcp",
             "destination": "/var/lib/net-dhcp",
             "type": "bind",
             "options": [
                 "rbind",
                 "rw"
+            ],
+            "settable": [
+                "source"
             ]
         },
         {

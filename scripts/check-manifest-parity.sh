@@ -99,6 +99,21 @@ for f in "$MAIN" "$COVER"; do
     fi
 done
 
+# The host side of that mount is settable (`docker plugin set <ref>
+# state.source=...`), so its name, source, options and settable fields
+# agree in both manifests (#1484).
+dest=$(jq -r '.env[]? | select(.name=="STATE_DIR") | .value' "$MAIN")
+# shellcheck disable=SC2016
+filter='[.mounts[]? | select(.destination == $d) | {name,source,options,settable}]'
+a=$(jq -cS --arg d "$dest" "$filter" "$MAIN")
+b=$(jq -cS --arg d "$dest" "$filter" "$COVER")
+if [ "$a" != "$b" ]; then
+    echo "FAIL  state mount differs: $MAIN=$a $COVER=$b"
+    fails=1
+else
+    echo "ok    state mount $a"
+fi
+
 if [ "$fails" -ne 0 ]; then
     echo "manifest parity check FAILED — align $COVER with $MAIN"
     exit 1

@@ -68,7 +68,7 @@ the effective set is the seventeen above, not these four.
 | `network:host` | The plugin resolves and reads the parent link of every macvlan/ipvlan network, creates the host links it owns (a `vlan` sub-interface, and a bridge made from a spare NIC), and any `METRICS_ADDR` listener binds, on the host's own network namespace, not in a namespace of its own. | `pkg/plugin/parent_gate.go`, `pkg/plugin/vlan.go`, `pkg/plugin/bridge_own.go`, `cmd/net-dhcp/metrics.go` |
 | `pidhost` | Two consumers, and only one of them is the network namespace: the fallback route into a container's netns via `/proc/<pid>/ns/net`, and every `resolv.conf` write, which enters the container's MOUNT namespace through `/proc/<pid>/ns/mnt` and has no sandbox-key equivalent. | `pkg/plugin/resolvconf.go`, `pkg/plugin/container_netns.go` |
 | `mount:/var/run/docker.sock:bind` | The Docker API, read-only: `NetworkList`, `NetworkInspect` and `ContainerInspect`, which is where a container's hostname for DHCP option 12 comes from, plus `Ping` and `ServerVersion` once at startup for the minimum supported engine check. Anything but GET and HEAD is refused before it is sent. | `pkg/plugin/docker_client.go`, `pkg/plugin/docker_transport.go`, `pkg/plugin/engine_probe.go` |
-| `mount:/var/lib/net-dhcp:rbind,rw` | `STATE_DIR`: the lease record, per-network options, tombstones and the audit ledger, which must survive `docker plugin rm` and upgrade. | `pkg/plugin/state.go` |
+| `mount:/var/lib/net-dhcp:rbind,rw` | `STATE_DIR`: the lease record, per-network options, tombstones and the audit ledger, which must survive `docker plugin rm` and upgrade. The host directory is `/var/lib/net-dhcp` by default, and the operator can choose another one (`state.source`). | `pkg/plugin/state.go` |
 | `mount:/var/run/docker:rbind,ro` | Read-only. The daemon's sandbox netns entries: the route tried first into a container's network namespace. It carries every recovery after a plugin restart, and it carries the attaches too on a host whose mount propagation delivers the daemon's later bind (`sandbox_netns_propagation`). It is also the evidence that separates "the container went away mid-attach" from a plugin fault. | `pkg/plugin/sandbox_netns.go`, `pkg/plugin/network.go` |
 | `CAP_NET_ADMIN` | Every address, route, MTU and link change the plugin applies inside a container's network namespace, the parent/child link creation that attaches it, and on the host the `vlan` sub-interface and the bridge made from a spare NIC, with that NIC's move into it. | `pkg/plugin/dhcp_manager.go`, `pkg/plugin/netlink_seam.go`, `pkg/plugin/vlan.go`, `pkg/plugin/bridge_own.go` |
 | `CAP_NET_RAW` | The `AF_PACKET` socket the DHCP exchange runs on — the interface has no address yet, so an ordinary UDP socket cannot carry it — and the RFC 5227 ARP probes on the same socket family. Both are opened by the `dhcp-golib` client this plugin links, constructed here. | `pkg/dhcp/chassis.go`, `pkg/dhcp/chassis6.go` |
@@ -320,8 +320,9 @@ false:
 - it is bounded — rotated at 16 MB or 30 days, one rotated generation
   kept, so ~32 MB worst case.
 
-What it is **not** is ephemeral. `STATE_DIR` is `/var/lib/net-dhcp` on
-the **host**, bind-mounted `rw` into the plugin, so the ledger survives
+What it is **not** is ephemeral. `STATE_DIR` is a directory on the
+**host**, `/var/lib/net-dhcp` unless the operator sets `state.source`,
+bind-mounted `rw` into the plugin, so the ledger survives
 `docker plugin disable`, `docker plugin rm` and upgrade — the supported
 upgrade path leaves it exactly where it was. Removing the plugin does
 not remove the correlation data it wrote; that is a deliberate
