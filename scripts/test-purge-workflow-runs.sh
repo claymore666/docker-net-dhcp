@@ -337,6 +337,44 @@ drive "$D" env RETENTION_DAYS=30 KEEP_GROUPS=0 DRY_RUN=0
   && ok "a 30-day window keeps 20 groups spread over 20 days" \
   || no "a 30-day window still deleted $DELS run(s)"
 
+# --- 7b. the SHIPPED window, by each route that supplies it (#1488) -----
+# Every other case passes its own RETENTION_DAYS, so none of them sees the
+# default. The schedule passes the workflow's fallback, not the script's.
+D="$TMP/shipwin"; mkfix "$D"
+python3 - "$NOW" > "$D/runs.json" <<'PY'
+import json,sys,time
+now=int(sys.argv[1])
+def ts(d): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now-d*86400))
+print(json.dumps({"workflow_runs":[
+    {"id":8000+age,"head_sha":"%040x"%(0xdef000+age),"created_at":ts(age),
+     "event":"push","status":"completed","name":"Test"}
+    for age in (8,29,31,90)]}))
+PY
+shipped_window() { # shipped_window <label> [VAR=value...]
+    local label="$1" gone; shift
+    drive "$D" env -u RETENTION_DAYS "$@" KEEP_GROUPS=0 DRY_RUN=0
+    gone=$(sed 's|.*/||' "$D/deleted.log" | sort -n | tr '\n' ' ')
+    [ "$RC" = 0 ] && [ "$gone" = "8031 8090 " ] \
+      && ok "$label keeps runs 8 and 29 days old and deletes 31 and 90" \
+      || no "$label: rc=$RC, deleted '$gone' (want '8031 8090 '): $OUT"
+}
+shipped_window "the script default"
+RETWF="$HERE/../.github/workflows/run-retention.yml"
+ret_named=$(grep -v '^[[:space:]]*#' "$RETWF" | grep -cF 'RETENTION_DAYS')
+ret_fallback=$(sed -nE "s/^ +RETENTION_DAYS: \\\$\{\{ github\.event\.inputs\.retention_days \|\| '([0-9]+)' \}\} *\$/\1/p" "$RETWF")
+ret_default=$(awk '/^      retention_days:/ {f=1; next} /^      [a-z_]+:/ {f=0} f && /^        default:/' "$RETWF" \
+    | sed -nE "s/^ +default: '([0-9]+)' *\$/\1/p")
+if [ "$ret_named" = 1 ] && [ -n "$ret_fallback" ]; then
+    shipped_window "the workflow's scheduled fallback ($ret_fallback)" RETENTION_DAYS="$ret_fallback"
+else
+    no "run-retention.yml: cannot read one RETENTION_DAYS fallback ($ret_named line(s) name it)"
+fi
+if [ -n "$ret_default" ]; then
+    shipped_window "the workflow's dispatch default ($ret_default)" RETENTION_DAYS="$ret_default"
+else
+    no "run-retention.yml: cannot read the retention_days dispatch default"
+fi
+
 # --- 8. KEEP RULE 4: an open PR head survives, however old --------------
 # THE REGRESSION THIS RULE EXISTS FOR. On 2026-08-27 this purge deleted the
 # runs of PR #221's head -- a draft parked since June, so far outside both

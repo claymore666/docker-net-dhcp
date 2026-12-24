@@ -57,15 +57,15 @@
 #
 #      The membership churns by the hour; the DURABLE fact is the ratio.
 #      Ten groups is ten pushes and this repository pushes constantly, so
-#      the floor is tens of minutes wide against a seven-DAY window: any
-#      hold rule 2 has on a branch commit expires within the hour, and
+#      the floor is tens of minutes wide against a window counted in days:
+#      any hold rule 2 has on a branch commit expires within the hour, and
 #      what is actually holding it is rule 1. `main` then moves only at
-#      releases -- its tip of 2026-08-23 crosses 7 days on 2026-08-30 with
-#      nothing else holding it.
+#      releases -- under the 7-day window of that date, its tip of
+#      2026-08-23 aged out on 2026-08-30 with nothing else holding it.
 #
 #      So without this rule a branch tip's runs age out with nothing
 #      holding them, and the record of what tested `main`'s release commit
-#      is gone a week after the release.
+#      is gone one window after the release.
 #
 #      THE SCOPE IS READ, NOT RESTATED. The branches and the depth come
 #      from .github/gate-branch-scope.env, never from the workflow file.
@@ -89,7 +89,7 @@
 # Usage: bash scripts/purge-workflow-runs.sh
 # Env:
 #   REPO              owner/name (default: gh's current repo)
-#   RETENTION_DAYS    keep everything newer than this (default 7)
+#   RETENTION_DAYS    keep everything newer than this (default 30)
 #   KEEP_GROUPS       keep this many most-recent CI groups (default 10)
 #   PROVENANCE_PATHS  space-separated workflow paths never deleted
 #   KEEP_OPEN_PR_HEADS 0 = do not protect open PR heads (default 1). The
@@ -107,7 +107,8 @@
 
 set -uo pipefail
 
-RETENTION_DAYS="${RETENTION_DAYS:-7}"
+# 30, so merged PR heads keep the runs Scorecard's CI-Tests counts (#1488).
+RETENTION_DAYS="${RETENTION_DAYS:-30}"
 KEEP_GROUPS="${KEEP_GROUPS:-10}"
 DRY_RUN="${DRY_RUN:-1}"
 PROVENANCE_PATHS="${PROVENANCE_PATHS:-.github/workflows/release.yml .github/workflows/runner-image.yml .github/workflows/netboot-image.yml}"
