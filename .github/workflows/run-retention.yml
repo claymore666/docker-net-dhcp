@@ -40,7 +40,7 @@ on:
       retention_days:
         description: 'Keep runs newer than this many days'
         required: false
-        default: '7'
+        default: '30'
       keep_groups:
         description: 'Keep this many most-recent complete CI groups regardless of age'
         required: false
@@ -84,6 +84,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          RETENTION_DAYS: ${{ github.event.inputs.retention_days || '7' }}
+          RETENTION_DAYS: ${{ github.event.inputs.retention_days || '30' }}
           KEEP_GROUPS: ${{ github.event.inputs.keep_groups || '10' }}
         run: bash scripts/purge-workflow-runs.sh

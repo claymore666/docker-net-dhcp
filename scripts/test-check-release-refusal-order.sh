@@ -133,6 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: bash scripts/release-body.sh v1.0.0 RELEASE_NOTES.md
+      - run: bash scripts/check-code-scanning-alerts.sh o/r
       - run: bash scripts/production-shape-verdict.sh cell.log 26
   middle:
     needs: judge
@@ -159,6 +160,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: bash scripts/release-body.sh v1.0.0 RELEASE_NOTES.md
+      - run: bash scripts/check-code-scanning-alerts.sh o/r
       - run: bash scripts/production-shape-verdict.sh cell.log 26
   publish:
     runs-on: ubuntu-latest
@@ -179,6 +181,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: bash scripts/release-body.sh v1.0.0 RELEASE_NOTES.md
+      - run: bash scripts/check-code-scanning-alerts.sh o/r
   engine:
     needs: judge
     runs-on: ubuntu-latest
@@ -202,6 +205,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: bash scripts/release-body.sh v1.0.0 RELEASE_NOTES.md
+      - run: bash scripts/check-code-scanning-alerts.sh o/r
       - run: bash scripts/production-shape-verdict.sh cell.log 26
   engine:
     runs-on: ubuntu-latest
@@ -227,6 +231,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: bash scripts/release-body.sh v1.0.0 RELEASE_NOTES.md
+      - run: bash scripts/check-code-scanning-alerts.sh o/r
   publish:
     needs: [judge]
     runs-on: ubuntu-latest
@@ -351,6 +356,63 @@ if [ -s "$WORK/tolerant-publisher.yml" ]; then
 else
     no "the tolerant-publisher mutant could not be built"
 fi
+
+# 7. THE THIRD SUBJECT (#1479), on the real workflow: gone, unwired from
+#    every publisher, moved into a publisher, tolerant, trigger-named tree.
+alert_case() { # <name> <want-exit> <expect> <python-body>
+    mutate "$WORK/alert-$2-${#1}.yml" "$4"
+    if [ -s "$WORK/alert-$2-${#1}.yml" ]; then
+        gate_case "$1" "$2" "$WORK/alert-$2-${#1}.yml" "$3"
+    else
+        no "the mutant for '$1' could not be built"
+    fi
+}
+alert_case "no code-scanning alert judgement anywhere refuses" 2 "runs check-code-scanning-alerts.sh" '
+del d["jobs"]["code-scanning"]
+for j in d["jobs"].values():
+    n = j.get("needs")
+    if isinstance(n, list):
+        j["needs"] = [x for x in n if x != "code-scanning"]
+'
+alert_case "the alert judgement on no path to the push is caught" 1 "no job reading the code-scanning alerts is among its needs" '
+for j in d["jobs"].values():
+    n = j.get("needs")
+    if isinstance(n, list):
+        j["needs"] = [x for x in n if x != "code-scanning"]
+'
+alert_case "the alert judgement wired to one build only is caught" 1 "job \`release-arm64\` publishes" '
+d["jobs"]["release-arm64"]["needs"] = ["resolve"]
+d["jobs"]["production-shape"]["needs"] = "resolve"
+'
+alert_case "the alert judgement inside a publishing job is caught" 1 "both reads the code-scanning alerts and publishes" '
+d["jobs"]["release"]["steps"].insert(0, {"run": "bash scripts/check-code-scanning-alerts.sh o/r"})
+'
+alert_case "a tolerant alert judge is caught" 1 "judging job \`code-scanning\` carries continue-on-error" '
+d["jobs"]["code-scanning"]["continue-on-error"] = True
+'
+alert_case "an alert judge checking out the trigger-named tree is caught" 1 "pre-flight judge \`code-scanning\` checks out" '
+d["jobs"]["code-scanning"]["steps"][0]["with"]["ref"] = "${{ github.ref }}"
+'
+alert_case "an alert step skipped on dispatch is caught" 1 "under \`if: github.event_name ==" '
+d["jobs"]["code-scanning"]["steps"][1]["if"] = "github.event_name == '"'"'push'"'"'"
+'
+alert_case "a skipped notes step is caught too" 1 "runs a release judgement in step" '
+for s in d["jobs"]["resolve"]["steps"]:
+    if "release-body" in (s.get("run") or ""):
+        s["if"] = "false"
+'
+alert_case "a build that runs past a refused judgement is caught" 1 "carries \`if: \${{ !cancelled() }}\`" '
+d["jobs"]["release-arm64"]["if"] = "${{ !cancelled() }}"
+'
+alert_case "a publisher running after failure through an ancestor is caught" 1 "publisher \`verify-install\` or its ancestor" '
+d["jobs"]["release"]["if"] = "always()"
+'
+alert_case "a last publisher that runs after failure is caught" 1 "job \`promote-latest\` (publisher \`promote-latest\`" '
+d["jobs"]["promote-latest"]["if"] = "${{ failure() || success() }}"
+'
+alert_case "a job if: without a status function is not this rule" 0 "PASS  " '
+d["jobs"]["release"]["if"] = "github.repository == '"'"'o/r'"'"'"
+'
 
 # 8. A subject that is not there is not a subject that passed.
 gate_case "a missing workflow refuses" 2 "$WORK/absent.yml" "does not exist"

@@ -907,6 +907,7 @@ TestServerPolicy_ExhaustedFailsClosed	30.75
 TestServerPolicy_FallsBackToTheNextServer	20.39
 TestServerPolicy_PrefersTheNamedServer	69.34
 TestStateDirBindSource_MissingSourceContract	5.96
+TestStateDirSource_IsSettableAndHoldsTheState	6.00
 TestStaticIP_DriverOpt	9.01
 TestStaticRoutes_BridgeCopiesToContainer	11.80
 TestStaticRoutes_IpvlanCopiesToContainer	8.26

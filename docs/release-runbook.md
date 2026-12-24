@@ -318,7 +318,8 @@ git checkout main && git pull --ff-only      # the release commit
 git tag -s v1.0.0-rc1 -m "v1.0.0-rc1" && git push origin v1.0.0-rc1
 ```
 
-Watch the run; every job must be green: **resolve**, since #1014
+Watch the run; every job must be green: **resolve**, since #1479
+**code-scanning**, since #1014
 **production-shape** (both builds wait on it), **release** and
 **verify-install**, since v1.7.0
 **release-arm64** / **verify-install-arm64**, since #776
@@ -329,6 +330,15 @@ since #736 **promote-latest**, which an rc now reaches, and
 **github-release**, which publishes an rc as a draft (#469). The last
 step of promote-latest, *Assert a pre-release did not move :latest*, is
 the one that proves the dry-run stayed a dry-run.
+
+**Open code-scanning alerts stop the release** (#1479). The
+**code-scanning** job reads the open code-scanning alerts on the
+default branch, from every tool, and refuses the rc or final tag,
+pushed or dispatched, while one is HIGH or CRITICAL. It runs before
+anything is built or published, and its log names each alert: rule,
+tool, severity and link. The remedy is to fix the alert, or to dismiss
+it with a reason in the repository's code-scanning UI, then re-run the
+workflow. A failed or empty read of the alert list also refuses.
 
 **The rc tag also starts the arm64 integration lane** (#531): pushing
 it triggers `integration-arm64` on its own. Nothing to dispatch, and
@@ -1007,7 +1017,9 @@ be true.
     <https://github.com/claymore666/docker-net-dhcp/actions/workflows/release.yml>.
     Expected steps, under the names the run shows. Tag resolution is its
     own job: **resolve** runs first and has one step, *Resolve release
-    tag*. Then **production-shape** reads the engine-matrix row recorded
+    tag*. Beside it, **code-scanning** refuses while a HIGH or CRITICAL
+    code-scanning alert is open (#1479; see the rc section above). Then
+    **production-shape** reads the engine-matrix row recorded
     for the tag's commit (#1014); both builds wait on it, so when it is
     red nothing was built or published. The **release**
     job then runs, in this order: checkout → setup-go → Log in to GHCR →

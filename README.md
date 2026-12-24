@@ -142,7 +142,9 @@ a DHCP relay ([#1419]) and an `ipv6_token` driver option that fixes the
 low 64 bits of a container's SLAAC addresses ([#1456])
 ([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/43)).
 v2.8.1 is planned: the plugin image requires `busybox`, `busybox-binsh`
-and `ssl_client` at 1.37.0-r32 or newer for CVE-2026-140044 ([#1475])
+and `ssl_client` at 1.37.0-r32 or newer for CVE-2026-140044 ([#1475]),
+the plugin is built with Go 1.27.5 for six standard-library CVEs
+([#1488]), and the host directory of its state can be set ([#1484])
 ([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/44)). The full list,
 with what this project will not do, is on the [roadmap](docs/roadmap.md).
 
@@ -177,6 +179,8 @@ with what this project will not do, is on the [roadmap](docs/roadmap.md).
 [#1027]: https://github.com/claymore666/docker-net-dhcp/issues/1027
 [#1456]: https://github.com/claymore666/docker-net-dhcp/issues/1456
 [#1475]: https://github.com/claymore666/docker-net-dhcp/issues/1475
+[#1484]: https://github.com/claymore666/docker-net-dhcp/issues/1484
+[#1488]: https://github.com/claymore666/docker-net-dhcp/issues/1488
 [#1419]: https://github.com/claymore666/docker-net-dhcp/issues/1419
 [#1416]: https://github.com/claymore666/docker-net-dhcp/issues/1416
 [#1412]: https://github.com/claymore666/docker-net-dhcp/issues/1412
