@@ -19,7 +19,7 @@ below decide what is in a release; this page follows them.
 | v2.6.1 | released | IPv6 address lifetimes and removal conditions, and the Docker Hub description check | [milestone 41](https://github.com/claymore666/docker-net-dhcp/milestone/41) |
 | v2.7.0 | released | A per-container `client_id` option, the EBUSY error that names the children, and the SLAAC prefix route | [milestone 42](https://github.com/claymore666/docker-net-dhcp/milestone/42) |
 | v2.8.0 | released | An IPAM-mode restart that keeps the address on a server that files leases by MAC, renewal behind a DHCP relay, and an `ipv6_token` option | [milestone 43](https://github.com/claymore666/docker-net-dhcp/milestone/43) |
-| v2.8.1 | planned | The plugin image requires `busybox`, `busybox-binsh` and `ssl_client` at 1.37.0-r32 or newer | [milestone 44](https://github.com/claymore666/docker-net-dhcp/milestone/44) |
+| v2.8.1 | planned | Image and Go security updates, and a settable host directory for the plugin's state | [milestone 44](https://github.com/claymore666/docker-net-dhcp/milestone/44) |
 
 ### v2.3.0, released
 
@@ -177,6 +177,10 @@ below decide what is in a release; this page follows them.
 
 - [#1475], the plugin image requires `busybox`, `busybox-binsh` and
   `ssl_client` at 1.37.0-r32 or newer, which fixes CVE-2026-140044
+- [#1488], the plugin binary is built with Go 1.27.5, which fixes six
+  CVEs in the Go standard library
+- [#1484], the host directory of the plugin's state can be set with
+  `docker plugin set <plugin> state.source=/path`
 
 ## The release line
 
@@ -474,6 +478,8 @@ project does, that review is where it gets corrected.
 [#1433]: https://github.com/claymore666/docker-net-dhcp/issues/1433
 [#1456]: https://github.com/claymore666/docker-net-dhcp/issues/1456
 [#1475]: https://github.com/claymore666/docker-net-dhcp/issues/1475
+[#1484]: https://github.com/claymore666/docker-net-dhcp/issues/1484
+[#1488]: https://github.com/claymore666/docker-net-dhcp/issues/1488
 [moby/moby#52866]: https://github.com/moby/moby/pull/52866
 [moby/moby#52870]: https://github.com/moby/moby/issues/52870
 [moby/moby#52871]: https://github.com/moby/moby/pull/52871

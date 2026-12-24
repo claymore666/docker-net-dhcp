@@ -11,14 +11,19 @@ The notes below go back to the first release of this project.
 ## v2.8.1
 
 The plugin image requires `busybox`, `busybox-binsh` and `ssl_client` at
-1.37.0-r32 or newer, which fixes CVE-2026-140044. The plugin binary and
-the manifest are the same as v2.8.0's.
+1.37.0-r32 or newer, which fixes CVE-2026-140044. The plugin binary is
+built with Go 1.27.5, which fixes six CVEs in the Go standard library.
+The host directory of the plugin's state can be set with
+`docker plugin set`.
 
 ### Upgrade notes
 
 **The privilege prompt does not change.** No field `docker plugin upgrade`
-prompts on has moved since v2.0.0. The manifest is the same as v2.8.0's,
-so `docker plugin upgrade` from v2.8.0 asks for nothing new.
+prompts on has moved since v2.0.0. The one manifest change since v2.8.0
+is that the `/var/lib/net-dhcp` mount is named `state` and its source can
+be set. Its host path is unchanged, and Docker 26.1.5 reports the same
+privilege list for both manifests, so `docker plugin upgrade` from v2.8.0
+asks for nothing new.
 
 <!-- manifest-delta: begin baseline=v2.8.0 -->
 
@@ -36,14 +41,56 @@ so `docker plugin upgrade` from v2.8.0 asks for nothing new.
 
 <!-- manifest-delta: end -->
 
+**The state directory.** The default stays `/var/lib/net-dhcp`, and a
+host that keeps it needs no action. On a host where that directory can
+disappear, for example one that resets `/var/lib` on an OS update:
+
+- The directory must exist before Docker starts, whether it is the
+  default or one you set. Docker does not create it. An enabled plugin
+  whose directory is missing when Docker starts can crash `dockerd` on
+  every start (#660).
+- To use another directory: disable the plugin, create the directory,
+  copy the content of `/var/lib/net-dhcp` into it to keep the leases, run
+  `docker plugin set <plugin> state.source=/path`, then enable the
+  plugin.
+- A new install starts from the default: append `state.source=/path` to
+  `docker plugin install`.
+- Leave `STATE_DIR` at its default. `state.source` moves the host side of
+  the mount.
+- `docker plugin upgrade` puts the source back to `/var/lib/net-dhcp`, so
+  set it again before you enable the plugin. After an upgrade
+  `docker plugin inspect` can still list your path under
+  `.Settings.Mounts`; `.Config.Mounts` shows the path that is mounted
+  (measured on Docker 26.1.5 only).
+- The setting was tested on Docker 26.1.5, and in CI on 29.10.1. A
+  restart of the Docker daemon with a moved directory was not tested.
+
+See Moving the state directory in `docs/reference.md`.
+
 ### Fixed
 
+- The host directory of the plugin's state could not be changed, because
+  Docker accepts a setting only on a named, settable mount. The
+  `/var/lib/net-dhcp` mount is now named `state` and its source can be
+  set (#1484, PR #1490).
+- The plugin binary is built with Go 1.27.5 (v2.8.0: 1.27.4), which fixes
+  CVE-2026-97044, CVE-2026-97048, CVE-2026-97049, CVE-2026-97050,
+  CVE-2026-97053 (HIGH) and CVE-2026-97047 (MEDIUM) in the Go standard
+  library. The image scan reports all six in a binary built with 1.27.4
+  (#1488, PR #1489).
 - The plugin image requires `busybox`, `busybox-binsh` and `ssl_client`
   at 1.37.0-r32 or newer (a floor, not an exact pin, so an Alpine index
   update cannot break the build). The v2.8.0 image carried all three at
   1.37.0-r31 from its `alpine:3.24.4` base, which the image scan reports
   as CVE-2026-140044 (HIGH); the newest `alpine:3.24` tag still ships
   r31, so a base bump does not clear it (#1475, PR #1476).
+
+### CI
+
+- A release tag, rc or final, is refused while a HIGH or CRITICAL
+  code-scanning alert is open (#1479, PR #1480).
+- Workflow runs are kept for 30 days (was 7), so merged pull requests
+  keep their CI run longer (#1488, PR #1489).
 
 ## v2.8.0
 
