@@ -1404,7 +1404,9 @@ a DHCP relay (<a href="https://github.com/claymore666/docker-net-dhcp/issues/141
 low 64 bits of a container's SLAAC addresses (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1456">#1456</a>)
 (<a href="https://github.com/claymore666/docker-net-dhcp/milestone/43">milestone</a>).
 v2.8.1 is planned: the plugin image requires <code>busybox</code>, <code>busybox-binsh</code>
-and <code>ssl_client</code> at 1.37.0-r32 or newer for CVE-2026-140044 (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1475">#1475</a>)
+and <code>ssl_client</code> at 1.37.0-r32 or newer for CVE-2026-140044 (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1475">#1475</a>),
+the plugin is built with Go 1.27.5 for six standard-library CVEs
+(<a href="https://github.com/claymore666/docker-net-dhcp/issues/1488">#1488</a>), and the host directory of its state can be set (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1484">#1484</a>)
 (<a href="https://github.com/claymore666/docker-net-dhcp/milestone/44">milestone</a>). The full list,
 with what this project will not do, is on the <a href="roadmap/">roadmap</a>.</p>
 <h2 id="how-to-check-any-of-this">How to check any of this<a class="headerlink" href="#how-to-check-any-of-this" title="Permanent link">&para;</a></h2>

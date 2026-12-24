@@ -1437,7 +1437,7 @@ below decide what is in a release; this page follows them.</p>
 <tr>
 <td>v2.8.1</td>
 <td>planned</td>
-<td>The plugin image requires <code>busybox</code>, <code>busybox-binsh</code> and <code>ssl_client</code> at 1.37.0-r32 or newer</td>
+<td>Image and Go security updates, and a settable host directory for the plugin's state</td>
 <td><a href="https://github.com/claymore666/docker-net-dhcp/milestone/44">milestone 44</a></td>
 </tr>
 </tbody>
@@ -1598,6 +1598,10 @@ below decide what is in a release; this page follows them.</p>
 <ul>
 <li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1475">#1475</a>, the plugin image requires <code>busybox</code>, <code>busybox-binsh</code> and
   <code>ssl_client</code> at 1.37.0-r32 or newer, which fixes CVE-2026-140044</li>
+<li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1488">#1488</a>, the plugin binary is built with Go 1.27.5, which fixes six
+  CVEs in the Go standard library</li>
+<li><a href="https://github.com/claymore666/docker-net-dhcp/issues/1484">#1484</a>, the host directory of the plugin's state can be set with
+  <code>docker plugin set &lt;plugin&gt; state.source=/path</code></li>
 </ul>
 <h2 id="the-release-line">The release line<a class="headerlink" href="#the-release-line" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
