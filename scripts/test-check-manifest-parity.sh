@@ -27,7 +27,7 @@ check() {
 # manifests do, and because the check is deliberately strict about a
 # manifest that declares neither: absence must not be read as "not
 # applicable" and quietly skipped (#440).
-base='{"interface":{"types":["docker.networkdriver/1.0"]},"network":{"type":"host"},"pidhost":true,"linux":{"capabilities":["CAP_NET_ADMIN","CAP_SYS_ADMIN","CAP_SYS_PTRACE"]},"env":[{"name":"STATE_DIR","value":"/var/lib/net-dhcp"}],"mounts":[{"source":"/var/lib/net-dhcp","destination":"/var/lib/net-dhcp","type":"bind","options":["rbind","rw"]}]}'
+base='{"interface":{"types":["docker.networkdriver/1.0"]},"network":{"type":"host"},"pidhost":true,"linux":{"capabilities":["CAP_NET_ADMIN","CAP_SYS_ADMIN","CAP_SYS_PTRACE"]},"env":[{"name":"STATE_DIR","value":"/var/lib/net-dhcp"}],"mounts":[{"name":"state","source":"/var/lib/net-dhcp","destination":"/var/lib/net-dhcp","type":"bind","options":["rbind","rw"],"settable":["source"]}]}'
 
 # identical privilege fields -> pass (cover-side extras are ignored)
 echo "$base" > "$TMP/a.json"
@@ -102,6 +102,17 @@ echo "$base" | jq 'del(.env)' > "$TMP/a.json"
 echo "$base" > "$TMP/b.json"
 got=$(bash "$CHECK" "$TMP/a.json" "$TMP/b.json" >/dev/null 2>&1 && echo pass || echo fail)
 check "a manifest declaring no STATE_DIR fails rather than skipping" fail "$got"
+
+# The state mount's host source is what an operator sets, so a drift in
+# any of the four fields that shape that command fails (#1484).
+echo "$base" > "$TMP/a.json"
+for drift in '.mounts[0].name = "data"' 'del(.mounts[0].name)' \
+    '.mounts[0].source = "/srv/net-dhcp"' '.mounts[0].options = ["rbind","ro"]' \
+    '.mounts[0].settable = []' 'del(.mounts[0].settable)'; do
+    echo "$base" | jq "$drift" > "$TMP/b.json"
+    rc=0; bash "$CHECK" "$TMP/a.json" "$TMP/b.json" > "$TMP/out" 2>&1 || rc=$?
+    check "state mount drift fails: $drift" "1|1" "$rc|$(grep -c '^FAIL  state mount differs' "$TMP/out")"
+done
 
 # A manifest the gate cannot read is a refusal (exit 2), never a verdict (#744).
 echo "$base" > "$TMP/a.json"

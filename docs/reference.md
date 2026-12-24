@@ -121,6 +121,10 @@ plugin as its IPAM driver, `--ip` and, with a typed IPv6 subnet, `--ip6`
 | `METRICS_ADDR` | *(empty)* |
 | `DOCKER_HOST` | *(empty)* |
 
+Since v2.8.1 one mount can be set the same way: `state.source`, the host
+directory the plugin keeps its state in, `/var/lib/net-dhcp` by default. See
+[Moving the state directory](#moving-the-state-directory-on-the-host).
+
 **[Health counters](#pluginhealth)**, read from `/Plugin.Health` on the plugin socket. Five flip `healthy` to `false`: `recovery_failed`, `join_start_failures`, `tombstone_write_failures`, `tombstone_quarantines`, `address_conflicts`. The flag latches for the life of the plugin process; see [`healthy`](#pluginhealth).
 
 ---
@@ -139,6 +143,14 @@ plugin as its IPAM driver, `--ip` and, with a typed IPv6 subnet, `--ip6`
 > upgrade. Skip it and the install fails at start-up and leaves the
 > plugin **installed but disabled**, with a retry that reports only
 > `plugin ... already exists`. Recovery is two lines, just below.
+>
+> The directory must also exist **before Docker starts**: an enabled
+> plugin whose directory is missing at that point has crashed the Docker
+> daemon at start-up
+> ([#660](https://github.com/claymore666/docker-net-dhcp/pull/660)). On a
+> host whose `/var/lib` does not survive an OS update, keep the state on
+> storage that does, with
+> [`state.source`](#moving-the-state-directory-on-the-host) (since v2.8.1).
 
 The plugin publishes to two registries; GHCR is primary:
 
@@ -359,6 +371,8 @@ docker plugin rm ghcr.io/claymore666/docker-net-dhcp:vOLD
 # no working driver until you `docker plugin enable` the new one. See
 # "If the directory is missing" above. Harmless to repeat later.
 sudo mkdir -p /var/lib/net-dhcp
+# If you had set state.source, append it to this command again
+# (state.source=/your/directory): a new install starts from the default.
 docker plugin install ghcr.io/claymore666/docker-net-dhcp:vNEW
 # 4. Recreate networks against vNEW, restart containers
 ```
@@ -378,10 +392,12 @@ has its own line in the daemon log, `the filesystem under
 /var/lib/net-dhcp/lease-records.jsonl does not support locks; the plugin
 refuses to start rather than risk two writers`. Disabling tags does not clear
 it. Back `/var/lib/net-dhcp` on the host with a filesystem that implements
-file locking. Do not repoint `STATE_DIR`: the bind source is fixed at that
-path, so any other value puts the state back inside the plugin rootfs, where
-the next upgrade wipes it. The `STATE_DIR` row under
-[Plugin settings](#plugin-settings) states the same rule.
+file locking. The same holds for a
+[directory you moved it to](#moving-the-state-directory-on-the-host). Do not
+repoint `STATE_DIR`: it is the path inside the plugin, so any other value
+puts the state back inside the plugin rootfs, where the next upgrade wipes
+it. The `STATE_DIR` row under [Plugin settings](#plugin-settings) states the
+same rule.
 
 An errno the plugin does not recognise keeps the older wording, `the lease
 record file is already open by another writer`, with the errno printed after
@@ -393,6 +409,14 @@ Check the owner and the mode of the host directory in that case.
 (`docker plugin upgrade` exists but in-place upgrades while networks
 exist risk a driver-reference mismatch; the remove/recreate path is
 the supported one.)
+
+After an in-place `docker plugin upgrade` the plugin mounts
+`/var/lib/net-dhcp` again, even if you had set
+[`state.source`](#moving-the-state-directory-on-the-host). `docker plugin
+inspect` still lists your directory under `.Settings.Mounts`;
+`.Config.Mounts` shows what is mounted. If you had moved it, the steps are
+disable, upgrade, set `state.source` again, enable (measured on Docker
+26.1.5, [#1484](https://github.com/claymore666/docker-net-dhcp/issues/1484)).
 
 > **Upgrading onto 2.0 prompts once for privileges, at step 3's
 > `docker plugin install`.** The manifest requests `CAP_NET_RAW` in
@@ -468,8 +492,8 @@ contract.
   [per-endpoint](#driver-options-per-endpoint));
 - what a network does in each mode, bridge, macvlan and ipvlan
   ([Creating networks](#creating-networks), [Behaviour](#behaviour));
-- the plugin settings, among them `STATE_DIR`: its location on the host,
-  `/var/lib/net-dhcp`, and the names and formats of the files the plugin
+- the plugin settings, among them `STATE_DIR` and `state.source`: the
+  default location on the host, `/var/lib/net-dhcp`, and the names and formats of the files the plugin
   keeps in it ([Plugin settings](#plugin-settings),
   [State persistence](#state-persistence));
 - the fields and counter names of [`/Plugin.Health`](#pluginhealth),
@@ -1422,9 +1446,48 @@ unset or empty variable is not an error and takes the default below.
 | `LOG_LEVEL` | `info` | logrus level (`trace`, `debug`, `info`, `warn`, `error`). `trace` includes the DHCP client's per-event lines and full HTTP-RPC bodies. |
 | `AWAIT_TIMEOUT` | `10s` | Cap on the polling helpers (sandbox readiness, link rename, netns appearance). Bump if a slow daemon-restore window starves endpoint setup. |
 | `DHCPV6_ABSENCE_MEMORY` | `10m` | (v2.4.0+) How long an `ipv6_mode=auto` network remembers that its DHCPv6 server stayed silent. While it remembers, a new endpoint on that network forms its address from the advertised prefix straight away instead of soliciting first and waiting out the fallback window again. `0` turns the memory off. See [`ipv6_mode`](#driver-options-network-level) for when the memory is set and cleared. |
-| `STATE_DIR` | `/var/lib/net-dhcp` | Where per-network options, the tombstone file, and the `audit_log` ledger persist. **Bind-mounted from the host at this exact path since v1.5.0**, so its contents survive `docker plugin rm`. Before that they lived in the plugin rootfs and every upgrade destroyed them. Two consequences: durability begins with the version that introduced the mount (an upgrade *onto* v1.5.0 still starts from nothing, because the old state was never on the host), and **repointing this setting opts out**, because a path other than the mounted one is inside the rootfs again and is wiped by the next upgrade. |
+| `STATE_DIR` | `/var/lib/net-dhcp` | Where per-network options, the tombstone file, and the `audit_log` ledger persist. **A host directory is bind-mounted at this path inside the plugin since v1.5.0**, by default the host's `/var/lib/net-dhcp`, so its contents survive `docker plugin rm`. Before that they lived in the plugin rootfs and every upgrade destroyed them. Two consequences: durability begins with the version that introduced the mount (an upgrade *onto* v1.5.0 still starts from nothing, because the old state was never on the host), and **repointing this setting opts out**, because a path other than the mounted one is inside the rootfs again and is wiped by the next upgrade. To keep the state elsewhere on the host, leave this setting alone and set [`state.source`](#moving-the-state-directory-on-the-host). |
 | `METRICS_ADDR` | *(empty)* | (v1.8.0+) TCP address for the Prometheus `/metrics` endpoint, e.g. `127.0.0.1:9099`. Empty means **no TCP listener**, which is the default and the recommended state unless you are scraping it. `/metrics` is always available on the plugin socket regardless of this setting. **Bind it to loopback or a management interface, never `0.0.0.0`**; see the security note under [`/metrics`](#metrics). A malformed address fails plugin startup instead of being ignored, and a wildcard bind (`:9099`, `0.0.0.0:…`, `[::]:…`) logs a warning at startup naming what the endpoint exposes. It is not refused, because it is a legitimate choice on a private segment, but it should be a choice. |
 | `DOCKER_HOST` | *(empty)* | (v2.0.0+) Docker API endpoint. Empty means the socket [`config.json`](https://github.com/claymore666/docker-net-dhcp/blob/main/config.json) bind-mounts, which is what every installation before this setting used and what an operator who sets nothing keeps. Point it at a read-only Docker API proxy to reduce the one grant that makes a compromise of the plugin equivalent to root on the host. The plugin issues only `GET` and `HEAD`, refuses anything else before sending it, and counts the refusal as `docker_api_non_get_refusals`. The allowed paths and a worked example are in [SECURITY.md](https://github.com/claymore666/docker-net-dhcp/blob/main/SECURITY.md). A TLS endpoint is not supported (nothing here reads `DOCKER_CERT_PATH`), and neither is a proxy on its own unix socket: the plugin only sees the paths [`config.json`](https://github.com/claymore666/docker-net-dhcp/blob/main/config.json) mounts, and that mount's source is not settable. Use a plain TCP endpoint on the host's loopback, which the plugin reaches through host networking. |
+
+### Moving the state directory on the host
+
+`state.source` names the host directory that the plugin mounts at
+`STATE_DIR`. It is `/var/lib/net-dhcp` unless you set it. You can set it
+since v2.8.1
+([#1484](https://github.com/claymore666/docker-net-dhcp/issues/1484)); on an
+older version `docker plugin set` answers `setting "state" not found in the
+plugin configuration`, so upgrade the plugin first.
+
+Move it when `/var/lib` on the host does not survive an OS update. The new
+directory must exist before the plugin is enabled and before Docker starts,
+and it needs a filesystem with file locking.
+
+For a new install, create the directory and append
+`state.source=/srv/net-dhcp` to the `docker plugin install` command; the
+default directory is then not needed. To move an installed plugin, disable
+it first, because the daemon refuses `set` on an enabled plugin. `disable`
+refuses while a network uses the plugin (see **Uninstall** above).
+
+```bash
+PLUGIN=ghcr.io/claymore666/docker-net-dhcp:vX.Y.Z
+sudo mkdir -p /srv/net-dhcp
+docker plugin disable "$PLUGIN"
+# Carries the lease record, network options, tombstones and audit ledger over.
+sudo cp -a /var/lib/net-dhcp/. /srv/net-dhcp/
+docker plugin set "$PLUGIN" state.source=/srv/net-dhcp
+docker plugin enable "$PLUGIN"
+```
+
+A removed plugin forgets the value: pass it again on every
+`docker plugin install`. An in-place `docker plugin upgrade` puts it back to
+the default too, see [upgrading](#install-upgrade-uninstall). Leave
+`STATE_DIR` at its default: it is the path inside the plugin, not the host
+directory. This prints the host directory the plugin mounts:
+
+```bash
+docker plugin inspect --format '{{range .Config.Mounts}}{{if eq .Name "state"}}{{.Source}}{{end}}{{end}}' "$PLUGIN"
+```
 
 ---
 
@@ -2409,7 +2472,11 @@ asked to restore containers using its own networks.
 State survives enable/disable cycles, and since v1.5.0, because
 `STATE_DIR` is [bind-mounted from the host](#plugin-settings), it
 survives `docker plugin rm` and `docker plugin upgrade` too. Before
-v1.5.0 it lived in the plugin rootfs and every upgrade reset it.
+v1.5.0 it lived in the plugin rootfs and every upgrade reset it. If you
+moved the directory with
+[`state.source`](#moving-the-state-directory-on-the-host), the files stay
+there, but a new install or an in-place upgrade mounts the default again
+until you set it again.
 
 The fall-back path is still there and still matters, because state can
 be absent for other reasons (a first install, a `STATE_DIR` repointed
@@ -2918,6 +2985,7 @@ own mount namespace, so following that path from the host finds a mount
 point at best and, more usually, nothing at all:
 
 ```bash
+# The default host directory; use your own if you set state.source.
 sudo cat /var/lib/net-dhcp/leases.jsonl | jq .
 ```
 
