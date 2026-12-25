@@ -216,43 +216,32 @@ DOCKERFILE="$TMP/Dockerfile.noalpine" APK_AVAIL_FILE="$TMP/avail.txt" \
 if [ $? -eq 2 ]; then echo "PASS: missing FROM alpine: exits 2"; else
     echo "FAIL: missing FROM alpine: should exit 2"; failures=$((failures + 1)); fi
 
-# --- the real Dockerfile pins zlib (#1438) ------------------------------
-# Trivy reports the base digest's zlib; the pin is the fix and a cleanup
-# that drops it again (#1406 did) has no other symptom.
+# --- the real Dockerfile's base carries zlib and openssl (#1438, #1464) --
+# The 3.25.1 base ships zlib 1.4-r0 and openssl 3.5.10-r0 itself, so the apk
+# line carries no pin or floor for them (#1438, #1464). This check holds the
+# base tag at 3.25.1 or newer.
 REAL_DF="$(cd "$(dirname "$0")/.." && pwd)/Dockerfile"
-if DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1 | grep -E '^zlib=1\.4-r0$' >/dev/null; then
-    echo "PASS: the Dockerfile's apk pins include zlib=1.4-r0"
+base=$(sed -n 's/^FROM alpine:\([0-9][0-9.]*\)@sha256:[0-9a-f]\{64\}$/\1/p' "$REAL_DF")
+if [ -n "$base" ] && [ "$(printf '%s\n' 3.25.1 "$base" | sort -V | head -n1)" = 3.25.1 ]; then
+    echo "PASS: the Dockerfile's runtime base is alpine 3.25.1 or newer ($base)"
 else
-    echo "FAIL: the Dockerfile does not pin zlib=1.4-r0 (CVE-2026-4738, #1438)"
+    echo "FAIL: the runtime base is '${base:-not found}', older than alpine 3.25.1 (CVE-2026-4738, #1438, #1464)"
     failures=$((failures + 1))
 fi
 
-# --- the real Dockerfile floors libssl3 and libcrypto3 (#1464) --------
-# Trivy reports both at 3.5.9-r0; flooring one leaves the other flagged.
-# Exact pins broke every build twice (3.5.9-r1 and -r2 left the index), so
-# the form is a floor, and a lowered or dropped floor must go red here.
-for want_pin in 'libssl3>=3\.5\.9-r2' 'libcrypto3>=3\.5\.9-r2'; do
-    if DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1 | grep -E "^${want_pin}\$" >/dev/null; then
-        echo "PASS: the Dockerfile's apk pins include ${want_pin//\\/}"
-    else
-        echo "FAIL: the Dockerfile does not floor ${want_pin//\\/} (#1464)"
-        failures=$((failures + 1))
-    fi
-done
-
 # --- the real Dockerfile floors the busybox package family (#1475) ----
 # busybox, busybox-binsh and ssl_client come from one source package and
-# Trivy reports each at r31; a partial floor leaves an alert open.
-for want_pin in 'busybox>=1\.37\.0-r32' 'busybox-binsh>=1\.37\.0-r32' 'ssl_client>=1\.37\.0-r32'; do
+# the base ships them behind the index; a partial floor leaves one open.
+for want_pin in 'busybox>=1\.38\.0-r13' 'busybox-binsh>=1\.38\.0-r13' 'ssl_client>=1\.38\.0-r13'; do
     if DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1 | grep -E "^${want_pin}\$" >/dev/null; then
         echo "PASS: the Dockerfile's apk pins include ${want_pin//\\/}"
     else
-        echo "FAIL: the Dockerfile does not floor ${want_pin//\\/} (#1475)"
+        echo "FAIL: the Dockerfile does not floor ${want_pin//\\/} (#1491)"
         failures=$((failures + 1))
     fi
 done
 pins=$(DOCKERFILE="$REAL_DF" bash "$CHECK" --list-pins 2>&1)
-if grep -qE '^zlib=1\.4-r0$' <<< "$pins" && grep -qE '^iproute2=' <<< "$pins"; then
+if grep -qE '^iproute2=' <<< "$pins" && grep -qE '^ssl_client>=' <<< "$pins"; then
     echo "PASS: pins after the quoted floors are still read"
 else
     echo "FAIL: a floor ended the apk list; later pins dropped (#1464)"

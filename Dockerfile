@@ -56,7 +56,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
       -o bin/ ./cmd/...
 
 
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # THE IMAGE CONTAINS NO DHCP CLIENT, AND THAT IS AN ASSERTION, NOT A
 # SIDE EFFECT. 2.0 performs the whole exchange in the plugin process
@@ -78,23 +78,14 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # superseded fails the build loudly instead of drifting silently between
 # builds of the same Dockerfile.
 #
-# zlib is pinned because the base digest ships 1.3.2-r1, which the
-# scanner reports as CVE-2026-4738, fixed in 1.4-r0 (#1438). Drop the
-# pin when the base digest ships zlib 1.4-r0 or later.
-#
-# libssl3 and libcrypto3 carry a floor, not an exact pin: the base digest
-# ships 3.5.9-r0, which the scanner reports, and 3.5.9-r2 fixes it
-# (#1464). Alpine removed 3.5.9-r1 and then 3.5.9-r2 from the index
-# within two days, and each exact pin broke every image build. The
-# floor takes whatever fixed build the index holds and still refuses r0.
-# The quotes are needed: unquoted, the shell reads `>` as a redirect.
-# Drop the floors when the base digest ships 3.5.9-r2 or later.
-#
 # busybox, busybox-binsh and ssl_client (one source package, all in the
-# base) are floored at 1.37.0-r32 for the same reason: the base digest
-# ships r31, which the scanner reports as CVE-2026-140044 (#1475). The
-# newest alpine:3.24 tag still ships r31, so the floor is the fix.
-# Drop the floors when the base digest ships 1.37.0-r32 or later.
+# base) are floored at 1.38.0-r13: the base digest ships 1.38.0-r9, and
+# Alpine's secdb lists CVE-2026-38753, CVE-2025-60876, CVE-2026-124747
+# and CVE-2026-38755 as fixed in r10 to r13 (#1491). A floor, not an
+# exact pin, so a later build that replaces r13 in the index still
+# installs (#1464). The quotes are needed: unquoted, the shell reads `>`
+# as a redirect. Drop the floors when the base digest ships 1.38.0-r13
+# or later.
 #
 # NO SECOND DHCP CLIENT (2.0). 1.x shipped dhcpcd and drove it as a child
 # process; 2.0 leases in-process through the library, so a client that
@@ -123,13 +114,10 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # that no non-test file in this repository imports os/exec.
 RUN mkdir -p /run/docker/plugins /var/lib/net-dhcp && \
     apk add --no-cache \
-        'busybox>=1.37.0-r32' \
-        'busybox-binsh>=1.37.0-r32' \
-        iproute2=7.0.0-r0 \
-        'libcrypto3>=3.5.9-r2' \
-        'libssl3>=3.5.9-r2' \
-        'ssl_client>=1.37.0-r32' \
-        zlib=1.4-r0 && \
+        'busybox>=1.38.0-r13' \
+        'busybox-binsh>=1.38.0-r13' \
+        iproute2=7.3.0-r0 \
+        'ssl_client>=1.38.0-r13' && \
     for c in dhcpcd udhcpc udhcpc6 dhclient dhcpcd6; do \
         p="$(command -v "$c" 2>/dev/null || true)"; \
         [ -n "$p" ] || continue; \
