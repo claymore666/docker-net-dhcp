@@ -70,13 +70,28 @@ some linked to it by their timing only. The other 11 are faults of the lab:
 
 - 9 in `kea-relay`: one scenario shortened the server's lease time to 40 s
   and the lab failed to restore it. From then on the cell ran with 40 s
-  leases (120 s where a scenario set that) instead of 3600 s, on the
-  `ipvlan`, `bridge-ipam` and `macvlan-ipam` shapes throughout. 78 of the
-  PASS rows of that cell ran that way.
+  leases (120 s where a scenario set that) instead of 3600 s, through the
+  `ipvlan`, `bridge-ipam` and `macvlan-ipam` shapes. 78 of the PASS rows
+  of that cell ran that way. One `macvlan-ipam` PASS is not among them: it
+  is a repeat on a fresh machine with 3600 s leases.
 - 2 in `windows`, the container restart (A2) on `bridge-ipam` and
   `macvlan-ipam`: the server kept the address for the restarted container,
   and the lab's check compared the client identifier in a form that Windows
   does not store.
+
+The same seven rows hold 37 BLOCKED:
+
+- 17 happened in such a window or just after it, some linked to it by their
+  timing only: the lab could not reach, stop, start or reboot a machine in
+  time, or, in one metrics scenario, its two counts of the server's answers
+  differed.
+- 12 are the forced renewal scenario (F8) in `kea`,
+  `host-debian11-docker2010`, `kea-relay` and `dnsmasq`: the server handed
+  out no FORCERENEW nonce, which the scenario needs.
+- 5 in `windows` (C4): the server still listed leases after the lab's reset.
+  Reservations stay by design; why a dynamic lease stayed is not known.
+- 3 in `windows` (F2b): the server sent no option 108 unasked, so there was
+  nothing for the client to ignore.
 
 This page is written by hand from the lab's results pages and is updated at
 each release ([release runbook](release-runbook.md), step 9a). The lab's

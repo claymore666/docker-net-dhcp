@@ -56,12 +56,14 @@ disappear, for example one that resets `/var/lib` on an OS update:
   networks and remove those networks: Docker refuses to disable a plugin
   while a network uses it. Then disable the plugin, create the directory,
   copy all of `/var/lib/net-dhcp` into it (`cp -a`), run
-  `docker plugin set <plugin> state.source=/path`, enable the plugin and
-  create the networks again.
-- Copy all of it because the directory holds more than leases: the lease
-  record, the audit ledger (`audit_log`), the restart tombstones, the
-  secret of `ipv6_iid=stable-privacy` and the options of each network
-  that still exists.
+  `docker plugin set <plugin> state.source=/path`, enable the plugin,
+  create the networks again and then the containers.
+- The copy keeps the audit ledger (`audit_log`) and the secret of
+  `ipv6_iid=stable-privacy`. It does not carry addresses over: a network
+  created again has a new id, and lease records and tombstones are filed
+  under the old one. A container can come back with another address, and
+  without `--mac-address` with another MAC. Stable-privacy addresses
+  change too, because the network id is one of their inputs.
 - A new install starts from the default: append `state.source=/path` to
   `docker plugin install`.
 - Leave `STATE_DIR` at its default. `state.source` moves the host side of

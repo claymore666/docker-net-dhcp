@@ -1470,19 +1470,33 @@ and it needs a filesystem with file locking.
 
 For a new install, create the directory and append
 `state.source=/srv/net-dhcp` to the `docker plugin install` command; the
-default directory is then not needed. To move an installed plugin, disable
-it first, because the daemon refuses `set` on an enabled plugin. `disable`
-refuses while a network uses the plugin (see **Uninstall** above).
+default directory is then not needed. To move an installed plugin, remove
+its networks and disable it: the daemon refuses `set` on an enabled plugin,
+and refuses `disable` while a network uses the plugin (see **Uninstall**
+above).
 
 ```bash
 PLUGIN=ghcr.io/claymore666/docker-net-dhcp:vX.Y.Z
-sudo mkdir -p /srv/net-dhcp
+# 1. Stop containers using plugin networks
+# 2. Remove the networks
+docker network rm my-dhcp-net
+# 3. Disable the plugin
 docker plugin disable "$PLUGIN"
-# Carries the lease record, network options, tombstones, audit ledger and ipv6-iid-secret over.
+# 4. Create the directory and copy all of the old one into it
+sudo mkdir -p /srv/net-dhcp
 sudo cp -a /var/lib/net-dhcp/. /srv/net-dhcp/
+# 5. Point the plugin at it and enable it
 docker plugin set "$PLUGIN" state.source=/srv/net-dhcp
 docker plugin enable "$PLUGIN"
+# 6. Create the networks again, then the containers
 ```
+
+The copy keeps the audit ledger and `ipv6-iid-secret`. It does not carry
+addresses over: a network created again has a new id, and lease records and
+tombstones are filed under the old one. A container can come back with
+another address, and without `--mac-address` with another MAC. Stable-privacy
+addresses change too, because the network id is one of their inputs (see
+[`ipv6_iid`](#driver-options-network-level)).
 
 A removed plugin forgets the value: pass it again on every
 `docker plugin install`. An in-place `docker plugin upgrade` puts it back to
