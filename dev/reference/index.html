@@ -1906,7 +1906,11 @@ plugin <strong>installed but disabled</strong>, with a retry that reports only
 <p>The directory must also exist <strong>before Docker starts</strong>: an enabled
 plugin whose directory is missing at that point has crashed the Docker
 daemon at start-up
-(<a href="https://github.com/claymore666/docker-net-dhcp/pull/660">#660</a>). On a
+(<a href="https://github.com/claymore666/docker-net-dhcp/pull/660">#660</a>). With a
+moved directory missing, <code>dockerd</code> 29.10.2 crashed at each start until
+it reached its start limit and stayed down, on a daemon restart and on a
+host reboot.
+Putting the directory back and restarting Docker recovered it. On a
 host whose <code>/var/lib</code> does not survive an OS update, keep the state on
 storage that does, with
 <a href="#moving-the-state-directory-on-the-host"><code>state.source</code></a> (since v2.8.1).</p>
@@ -2234,7 +2238,8 @@ the supported one.)</p>
 inspect</code> still lists your directory under <code>.Settings.Mounts</code>;
 <code>.Config.Mounts</code> shows what is mounted. If you had moved it, the steps are
 disable, upgrade, set <code>state.source</code> again, enable (measured on Docker
-26.1.5, <a href="https://github.com/claymore666/docker-net-dhcp/issues/1484">#1484</a>).</p>
+26.1.5, and on 29.10.2 with an upgrade to the same version,
+<a href="https://github.com/claymore666/docker-net-dhcp/issues/1484">#1484</a>).</p>
 <blockquote>
 <p><strong>Upgrading onto 2.0 prompts once for privileges, at step 3's
 <code>docker plugin install</code>.</strong> The manifest requests <code>CAP_NET_RAW</code> in
@@ -3482,17 +3487,30 @@ directory must exist before the plugin is enabled and before Docker starts,
 and it needs a filesystem with file locking.</p>
 <p>For a new install, create the directory and append
 <code>state.source=/srv/net-dhcp</code> to the <code>docker plugin install</code> command; the
-default directory is then not needed. To move an installed plugin, disable
-it first, because the daemon refuses <code>set</code> on an enabled plugin. <code>disable</code>
-refuses while a network uses the plugin (see <strong>Uninstall</strong> above).</p>
+default directory is then not needed. To move an installed plugin, remove
+its networks and disable it: the daemon refuses <code>set</code> on an enabled plugin,
+and refuses <code>disable</code> while a network uses the plugin (see <strong>Uninstall</strong>
+above).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nv">PLUGIN</span><span class="o">=</span>ghcr.io/claymore666/docker-net-dhcp:vX.Y.Z
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>sudo<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/srv/net-dhcp
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>docker<span class="w"> </span>plugin<span class="w"> </span>disable<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLUGIN</span><span class="s2">&quot;</span>
-<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># Carries the lease record, network options, tombstones and audit ledger over.</span>
-<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>sudo<span class="w"> </span>cp<span class="w"> </span>-a<span class="w"> </span>/var/lib/net-dhcp/.<span class="w"> </span>/srv/net-dhcp/
-<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>docker<span class="w"> </span>plugin<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLUGIN</span><span class="s2">&quot;</span><span class="w"> </span>state.source<span class="o">=</span>/srv/net-dhcp
-<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>docker<span class="w"> </span>plugin<span class="w"> </span><span class="nb">enable</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLUGIN</span><span class="s2">&quot;</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="c1"># 1. Stop containers using plugin networks</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="c1"># 2. Remove the networks</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>docker<span class="w"> </span>network<span class="w"> </span>rm<span class="w"> </span>my-dhcp-net
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="c1"># 3. Disable the plugin</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>docker<span class="w"> </span>plugin<span class="w"> </span>disable<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLUGIN</span><span class="s2">&quot;</span>
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># 4. Create the directory and copy all of the old one into it</span>
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>sudo<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/srv/net-dhcp
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>sudo<span class="w"> </span>cp<span class="w"> </span>-a<span class="w"> </span>/var/lib/net-dhcp/.<span class="w"> </span>/srv/net-dhcp/
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># 5. Point the plugin at it and enable it</span>
+<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>docker<span class="w"> </span>plugin<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLUGIN</span><span class="s2">&quot;</span><span class="w"> </span>state.source<span class="o">=</span>/srv/net-dhcp
+<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>docker<span class="w"> </span>plugin<span class="w"> </span><span class="nb">enable</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PLUGIN</span><span class="s2">&quot;</span>
+<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="c1"># 6. Create the networks again, then the containers</span>
 </code></pre></div>
+<p>The copy keeps the audit ledger and <code>ipv6-iid-secret</code>. It does not carry
+addresses over: a network created again has a new id, and lease records and
+tombstones are filed under the old one. A container can come back with
+another address, and without <code>--mac-address</code> with another MAC. Stable-privacy
+addresses change too, because the network id is one of their inputs (see
+<a href="#driver-options-network-level"><code>ipv6_iid</code></a>).</p>
 <p>A removed plugin forgets the value: pass it again on every
 <code>docker plugin install</code>. An in-place <code>docker plugin upgrade</code> puts it back to
 the default too, see <a href="#install-upgrade-uninstall">upgrading</a>. Leave
@@ -3562,7 +3580,10 @@ seconds. It carries the previous MAC, the last leased v4 address, and
 the last v6 address. The successor endpoint reuses the MAC and re-requests
 both addresses as hints. The TTL covers <code>docker restart</code> (sub-second) and
 <code>systemctl restart docker</code> (15–30s while the daemon re-attaches
-everything).</p>
+everything). A host reboot can take longer than the TTL: in a test on
+Docker 29.10.2 (<code>macvlan</code>, <code>--ipam-driver null</code>) a container had no
+endpoint for 69 s and came back with a new MAC and address, and one
+started with <code>--mac-address</code> kept both.</p>
 <ul>
 <li><strong>MAC stability holds whenever a tombstone was written.</strong> <code>docker
   inspect</code> and the LAN then see the same MAC across the restart. A

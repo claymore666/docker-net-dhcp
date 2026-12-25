@@ -1398,16 +1398,17 @@ and what each item is for is in <a href="https://github.com/claymore666/docker-n
 <p>v2.7.0 added a <code>client_id</code> driver option for one container (<a href="https://github.com/claymore666/docker-net-dhcp/issues/219">#219</a>), an
 EBUSY error that names the children the plugin holds on the parent
 (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1372">#1372</a>) and a SLAAC address that leaves no kernel prefix route behind
-(<a href="https://github.com/claymore666/docker-net-dhcp/issues/1412">#1412</a>). v2.8.0 adds an IPAM-mode restart that keeps the address on a
+(<a href="https://github.com/claymore666/docker-net-dhcp/issues/1412">#1412</a>). v2.8.0 added an IPAM-mode restart that keeps the address on a
 DHCP server that files leases by MAC (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1416">#1416</a>), a fix for renewal behind
 a DHCP relay (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1419">#1419</a>) and an <code>ipv6_token</code> driver option that fixes the
 low 64 bits of a container's SLAAC addresses (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1456">#1456</a>)
 (<a href="https://github.com/claymore666/docker-net-dhcp/milestone/43">milestone</a>).
-v2.8.1 is planned: the plugin image requires <code>busybox</code>, <code>busybox-binsh</code>
-and <code>ssl_client</code> at 1.37.0-r32 or newer for CVE-2026-140044 (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1475">#1475</a>),
-the plugin is built with Go 1.27.5 for six standard-library CVEs
-(<a href="https://github.com/claymore666/docker-net-dhcp/issues/1488">#1488</a>), and the host directory of its state can be set (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1484">#1484</a>)
-(<a href="https://github.com/claymore666/docker-net-dhcp/milestone/44">milestone</a>). The full list,
+v2.8.1 requires <code>busybox</code>, <code>busybox-binsh</code> and <code>ssl_client</code> at
+1.37.0-r32 or newer in the plugin image for CVE-2026-140044 (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1475">#1475</a>),
+builds the plugin with Go 1.27.5 for six standard-library CVEs
+(<a href="https://github.com/claymore666/docker-net-dhcp/issues/1488">#1488</a>) and lets the host directory of its state be set (<a href="https://github.com/claymore666/docker-net-dhcp/issues/1484">#1484</a>)
+(<a href="https://github.com/claymore666/docker-net-dhcp/milestone/44">milestone</a>).
+The full list,
 with what this project will not do, is on the <a href="roadmap/">roadmap</a>.</p>
 <h2 id="how-to-check-any-of-this">How to check any of this<a class="headerlink" href="#how-to-check-any-of-this" title="Permanent link">&para;</a></h2>
 <ul>
