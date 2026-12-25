@@ -48,11 +48,22 @@ disappear, for example one that resets `/var/lib` on an OS update:
 - The directory must exist before Docker starts, whether it is the
   default or one you set. Docker does not create it. An enabled plugin
   whose directory is missing when Docker starts can crash `dockerd` on
-  every start (#660).
-- To use another directory: disable the plugin, create the directory,
-  copy the content of `/var/lib/net-dhcp` into it to keep the leases, run
-  `docker plugin set <plugin> state.source=/path`, then enable the
-  plugin.
+  every start (#660). With a moved directory missing, `dockerd` 29.10.2
+  crashed at each start until it reached its start limit and stayed down,
+  on a daemon restart and on a host reboot. Putting the directory back
+  and restarting Docker recovered it.
+- To use another directory, first stop the containers on the plugin's
+  networks and remove those networks: Docker refuses to disable a plugin
+  while a network uses it. Then disable the plugin, create the directory,
+  copy all of `/var/lib/net-dhcp` into it (`cp -a`), run
+  `docker plugin set <plugin> state.source=/path`, enable the plugin,
+  create the networks again and then the containers.
+- The copy keeps the audit ledger (`audit_log`) and the secret of
+  `ipv6_iid=stable-privacy`. It does not carry addresses over: a network
+  created again has a new id, and lease records and tombstones are filed
+  under the old one. A container can come back with another address, and
+  without `--mac-address` with another MAC. Stable-privacy addresses
+  change too, because the network id is one of their inputs.
 - A new install starts from the default: append `state.source=/path` to
   `docker plugin install`.
 - Leave `STATE_DIR` at its default. `state.source` moves the host side of
@@ -61,9 +72,11 @@ disappear, for example one that resets `/var/lib` on an OS update:
   set it again before you enable the plugin. After an upgrade
   `docker plugin inspect` can still list your path under
   `.Settings.Mounts`; `.Config.Mounts` shows the path that is mounted
-  (measured on Docker 26.1.5 only).
-- The setting was tested on Docker 26.1.5, and in CI on 29.10.1. A
-  restart of the Docker daemon with a moved directory was not tested.
+  (measured on Docker 26.1.5, and on 29.10.2 with an upgrade to the same
+  version).
+- The setting was tested on Docker 26.1.5, in CI on 29.10.1, and on
+  29.10.2, where a restart of the Docker daemon and a host reboot both
+  kept the plugin enabled on the moved directory.
 
 See Moving the state directory in `docs/reference.md`.
 
@@ -91,6 +104,9 @@ See Moving the state directory in `docs/reference.md`.
   code-scanning alert is open (#1479, PR #1480).
 - Workflow runs are kept for 30 days (was 7), so merged pull requests
   keep their CI run longer (#1488, PR #1489).
+- The Tested against page of the docs site carries the rows of the lab run
+  on v2.8.1-rc2, Windows included. The README, the docs index and the
+  roadmap list v2.8.1 as released.
 
 ## v2.8.0
 
