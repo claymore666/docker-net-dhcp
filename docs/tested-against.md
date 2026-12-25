@@ -40,7 +40,7 @@ is one row.
 | ISC dhcpd on an Ubuntu host | `host-ubuntu2404-isc-dhcp` | Ubuntu 24.04, Docker 29.9.2 | v2.7.0-rc1 | v0.4.0 (b9b179a) | 2026-10-30 | 190 | 21 | 12 | 112 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc1-evidence.tar.gz) |
 | ISC dhcpd failover pair | `isc-failover` | Debian 13, Docker 29.9.2 | v2.7.0-rc1 | v0.4.0 (b9b179a) | 2026-10-30 | 204 | 14 | 8 | 109 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc1.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc1-evidence.tar.gz) |
 | dnsmasq | `dnsmasq` | Debian 13, Docker 29.10.2 | v2.8.1-rc2 | after v0.5.0 (121dfb2) | 2026-12-25 | 216 | 5 | 6 | 113 | not published yet |
-| dnsmasq on an Ubuntu host | `host-ubuntu2404-dnsmasq` | Ubuntu 24.04, Docker 29.10.2 | v2.8.1-rc2 | after v0.5.0 (121dfb2) | TBD-HU | TBD-HU | TBD-HU | TBD-HU | TBD-HU | not published yet |
+| dnsmasq on an Ubuntu host | `host-ubuntu2404-dnsmasq` | Ubuntu 24.04, Docker 29.10.2 | v2.8.1-rc2 | after v0.5.0 (121dfb2) | 2026-12-25 | 223 | 1 | 3 | 113 | not published yet |
 | udhcpd (BusyBox) | `udhcpd` | Debian 13, Docker 29.10.2 | v2.8.1-rc2 | after v0.5.0 (121dfb2) | 2026-12-25 | 109 | 2 | 0 | 229 | not published yet |
 | Pi-hole | `pihole` | Debian 13, Docker 29.9.2 | v2.7.0-rc2 | v0.4.0 (67c28eb) | 2026-10-30 | 127 | 3 | 8 | 197 | [page](https://github.com/claymore666/docker-net-dhcp-lab/blob/v0.4.0/results/v0.4.0-plugin-v2.7.0-rc2.md), [evidence](https://github.com/claymore666/docker-net-dhcp-lab/releases/download/v0.4.0/lab-v0.4.0-plugin-v2.7.0-rc2-evidence.tar.gz) |
 | OpenWrt | `openwrt` | Debian 13, Docker 29.10.2 | v2.8.1-rc2 | after v0.5.0 (121dfb2) | 2026-12-25 | 153 | 0 | 2 | 185 | not published yet |
@@ -63,7 +63,12 @@ its row is the second run. In the first run a DNS lookup on its Docker host
 failed during the upgrade scenario (A6, `macvlan`) after that scenario had
 removed the plugin. The lab does not put the plugin back, so the 265 rows
 after it never ran.
-<!-- TBD-HU: FAIL and BLOCKED of the second run, and their causes -->
+
+The second run had no such window and 1 FAIL, `macvlan` C1: the server is
+down when the container starts. Both starts failed, as expected, but took
+23.7 s and 45.3 s, over the lab's limits of 18.5 s and 40.5 s. The row fell
+into a period of disk wait on the lab machine. Ten repeats of the scenario
+on a newly set up cell all passed. The cause is not proven.
 
 The other seven rows hold 29 FAILs. 18 of them happened in such a window,
 some linked to it by their timing only. The other 11 are faults of the lab:
@@ -79,15 +84,16 @@ some linked to it by their timing only. The other 11 are faults of the lab:
   and the lab's check compared the client identifier in a form that Windows
   does not store.
 
-The same seven rows hold 37 BLOCKED:
+All eight rows hold 40 BLOCKED:
 
 - 17 happened in such a window or just after it, some linked to it by their
   timing only: the lab could not reach, stop, start or reboot a machine in
   time, or, in one metrics scenario, its two counts of the server's answers
   differed.
-- 12 are the forced renewal scenario (F8) in `kea`,
-  `host-debian11-docker2010`, `kea-relay` and `dnsmasq`: the server handed
-  out no FORCERENEW nonce, which the scenario needs.
+- 15 are the forced renewal scenario (F8) in `kea`,
+  `host-debian11-docker2010`, `kea-relay`, `dnsmasq` and
+  `host-ubuntu2404-dnsmasq`: the server handed out no FORCERENEW nonce,
+  which the scenario needs.
 - 5 in `windows` (C4): the server still listed leases after the lab's reset.
   Reservations stay by design; why a dynamic lease stayed is not known.
 - 3 in `windows` (F2b): the server sent no option 108 unasked, so there was
