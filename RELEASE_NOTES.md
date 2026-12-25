@@ -48,7 +48,10 @@ disappear, for example one that resets `/var/lib` on an OS update:
 - The directory must exist before Docker starts, whether it is the
   default or one you set. Docker does not create it. An enabled plugin
   whose directory is missing when Docker starts can crash `dockerd` on
-  every start (#660).
+  every start (#660). With a moved directory missing, `dockerd` 29.10.2
+  crashed at each start until it reached its start limit and stayed down,
+  on a daemon restart and on a host reboot. Putting the directory back
+  and restarting Docker recovered it.
 - To use another directory, first stop the containers on the plugin's
   networks and remove those networks: Docker refuses to disable a plugin
   while a network uses it. Then disable the plugin, create the directory,
@@ -67,9 +70,11 @@ disappear, for example one that resets `/var/lib` on an OS update:
   set it again before you enable the plugin. After an upgrade
   `docker plugin inspect` can still list your path under
   `.Settings.Mounts`; `.Config.Mounts` shows the path that is mounted
-  (measured on Docker 26.1.5 only).
-- The setting was tested on Docker 26.1.5, and in CI on 29.10.1. A
-  restart of the Docker daemon with a moved directory was not tested.
+  (measured on Docker 26.1.5, and on 29.10.2 with an upgrade to the same
+  version).
+- The setting was tested on Docker 26.1.5, in CI on 29.10.1, and on
+  29.10.2, where a restart of the Docker daemon and a host reboot both
+  kept the plugin enabled on the moved directory.
 
 See Moving the state directory in `docs/reference.md`.
 

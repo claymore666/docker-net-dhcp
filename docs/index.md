@@ -132,9 +132,7 @@ v2.8.1 requires `busybox`, `busybox-binsh` and `ssl_client` at
 builds the plugin with Go 1.27.5 for six standard-library CVEs
 ([#1488]) and lets the host directory of its state be set ([#1484])
 ([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/44)).
-Nothing is in the next
-[milestone, v2.9.0](https://github.com/claymore666/docker-net-dhcp/milestone/45),
-yet. The full list,
+The full list,
 with what this project will not do, is on the [roadmap](roadmap.md).
 
 ## How to check any of this
