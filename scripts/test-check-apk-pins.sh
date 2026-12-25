@@ -217,9 +217,9 @@ if [ $? -eq 2 ]; then echo "PASS: missing FROM alpine: exits 2"; else
     echo "FAIL: missing FROM alpine: should exit 2"; failures=$((failures + 1)); fi
 
 # --- the real Dockerfile's base carries zlib and openssl (#1438, #1464) --
-# 3.25.1 is the first base this tree used that ships zlib 1.4-r0 and openssl
-# 3.5.10-r0 itself, so their pin and floors are gone; an older base brings
-# CVE-2026-4738 back with no other symptom.
+# The 3.25.1 base ships zlib 1.4-r0 and openssl 3.5.10-r0 itself, so the apk
+# line carries no pin or floor for them (#1438, #1464). This check holds the
+# base tag at 3.25.1 or newer.
 REAL_DF="$(cd "$(dirname "$0")/.." && pwd)/Dockerfile"
 base=$(sed -n 's/^FROM alpine:\([0-9][0-9.]*\)@sha256:[0-9a-f]\{64\}$/\1/p' "$REAL_DF")
 if [ -n "$base" ] && [ "$(printf '%s\n' 3.25.1 "$base" | sort -V | head -n1)" = 3.25.1 ]; then
