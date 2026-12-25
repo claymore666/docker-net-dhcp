@@ -147,7 +147,11 @@ directory the plugin keeps its state in, `/var/lib/net-dhcp` by default. See
 > The directory must also exist **before Docker starts**: an enabled
 > plugin whose directory is missing at that point has crashed the Docker
 > daemon at start-up
-> ([#660](https://github.com/claymore666/docker-net-dhcp/pull/660)). On a
+> ([#660](https://github.com/claymore666/docker-net-dhcp/pull/660)). With a
+> moved directory missing, `dockerd` 29.10.2 crashed at each start until
+> it reached its start limit and stayed down, on a daemon restart and on a
+> host reboot.
+> Putting the directory back and restarting Docker recovered it. On a
 > host whose `/var/lib` does not survive an OS update, keep the state on
 > storage that does, with
 > [`state.source`](#moving-the-state-directory-on-the-host) (since v2.8.1).
@@ -416,7 +420,8 @@ After an in-place `docker plugin upgrade` the plugin mounts
 inspect` still lists your directory under `.Settings.Mounts`;
 `.Config.Mounts` shows what is mounted. If you had moved it, the steps are
 disable, upgrade, set `state.source` again, enable (measured on Docker
-26.1.5, [#1484](https://github.com/claymore666/docker-net-dhcp/issues/1484)).
+26.1.5, and on 29.10.2 with an upgrade to the same version,
+[#1484](https://github.com/claymore666/docker-net-dhcp/issues/1484)).
 
 > **Upgrading onto 2.0 prompts once for privileges, at step 3's
 > `docker plugin install`.** The manifest requests `CAP_NET_RAW` in
@@ -1465,19 +1470,33 @@ and it needs a filesystem with file locking.
 
 For a new install, create the directory and append
 `state.source=/srv/net-dhcp` to the `docker plugin install` command; the
-default directory is then not needed. To move an installed plugin, disable
-it first, because the daemon refuses `set` on an enabled plugin. `disable`
-refuses while a network uses the plugin (see **Uninstall** above).
+default directory is then not needed. To move an installed plugin, remove
+its networks and disable it: the daemon refuses `set` on an enabled plugin,
+and refuses `disable` while a network uses the plugin (see **Uninstall**
+above).
 
 ```bash
 PLUGIN=ghcr.io/claymore666/docker-net-dhcp:vX.Y.Z
-sudo mkdir -p /srv/net-dhcp
+# 1. Stop containers using plugin networks
+# 2. Remove the networks
+docker network rm my-dhcp-net
+# 3. Disable the plugin
 docker plugin disable "$PLUGIN"
-# Carries the lease record, network options, tombstones and audit ledger over.
+# 4. Create the directory and copy all of the old one into it
+sudo mkdir -p /srv/net-dhcp
 sudo cp -a /var/lib/net-dhcp/. /srv/net-dhcp/
+# 5. Point the plugin at it and enable it
 docker plugin set "$PLUGIN" state.source=/srv/net-dhcp
 docker plugin enable "$PLUGIN"
+# 6. Create the networks again, then the containers
 ```
+
+The copy keeps the audit ledger and `ipv6-iid-secret`. It does not carry
+addresses over: a network created again has a new id, and lease records and
+tombstones are filed under the old one. A container can come back with
+another address, and without `--mac-address` with another MAC. Stable-privacy
+addresses change too, because the network id is one of their inputs (see
+[`ipv6_iid`](#driver-options-network-level)).
 
 A removed plugin forgets the value: pass it again on every
 `docker plugin install`. An in-place `docker plugin upgrade` puts it back to
@@ -1565,7 +1584,10 @@ seconds. It carries the previous MAC, the last leased v4 address, and
 the last v6 address. The successor endpoint reuses the MAC and re-requests
 both addresses as hints. The TTL covers `docker restart` (sub-second) and
 `systemctl restart docker` (15–30s while the daemon re-attaches
-everything).
+everything). A host reboot can take longer than the TTL: in a test on
+Docker 29.10.2 (`macvlan`, `--ipam-driver null`) a container had no
+endpoint for 69 s and came back with a new MAC and address, and one
+started with `--mac-address` kept both.
 
 - **MAC stability holds whenever a tombstone was written.** `docker
   inspect` and the LAN then see the same MAC across the restart. A

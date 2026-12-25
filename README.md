@@ -136,16 +136,17 @@ Where the plugin refuses, the message names the reason.
 v2.7.0 added a `client_id` driver option for one container ([#219]), an
 EBUSY error that names the children the plugin holds on the parent
 ([#1372]) and a SLAAC address that leaves no kernel prefix route behind
-([#1412]). v2.8.0 adds an IPAM-mode restart that keeps the address on a
+([#1412]). v2.8.0 added an IPAM-mode restart that keeps the address on a
 DHCP server that files leases by MAC ([#1416]), a fix for renewal behind
 a DHCP relay ([#1419]) and an `ipv6_token` driver option that fixes the
 low 64 bits of a container's SLAAC addresses ([#1456])
 ([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/43)).
-v2.8.1 is planned: the plugin image requires `busybox`, `busybox-binsh`
-and `ssl_client` at 1.37.0-r32 or newer for CVE-2026-140044 ([#1475]),
-the plugin is built with Go 1.27.5 for six standard-library CVEs
-([#1488]), and the host directory of its state can be set ([#1484])
-([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/44)). The full list,
+v2.8.1 requires `busybox`, `busybox-binsh` and `ssl_client` at
+1.37.0-r32 or newer in the plugin image for CVE-2026-140044 ([#1475]),
+builds the plugin with Go 1.27.5 for six standard-library CVEs
+([#1488]) and lets the host directory of its state be set ([#1484])
+([milestone](https://github.com/claymore666/docker-net-dhcp/milestone/44)).
+The full list,
 with what this project will not do, is on the [roadmap](docs/roadmap.md).
 
 ## How to check any of this
