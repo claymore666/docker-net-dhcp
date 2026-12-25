@@ -1473,7 +1473,7 @@ refuses while a network uses the plugin (see **Uninstall** above).
 PLUGIN=ghcr.io/claymore666/docker-net-dhcp:vX.Y.Z
 sudo mkdir -p /srv/net-dhcp
 docker plugin disable "$PLUGIN"
-# Carries the lease record, network options, tombstones and audit ledger over.
+# Carries the lease record, network options, tombstones, audit ledger and ipv6-iid-secret over.
 sudo cp -a /var/lib/net-dhcp/. /srv/net-dhcp/
 docker plugin set "$PLUGIN" state.source=/srv/net-dhcp
 docker plugin enable "$PLUGIN"

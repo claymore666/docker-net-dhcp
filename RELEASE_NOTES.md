@@ -49,10 +49,16 @@ disappear, for example one that resets `/var/lib` on an OS update:
   default or one you set. Docker does not create it. An enabled plugin
   whose directory is missing when Docker starts can crash `dockerd` on
   every start (#660).
-- To use another directory: disable the plugin, create the directory,
-  copy the content of `/var/lib/net-dhcp` into it to keep the leases, run
-  `docker plugin set <plugin> state.source=/path`, then enable the
-  plugin.
+- To use another directory, first stop the containers on the plugin's
+  networks and remove those networks: Docker refuses to disable a plugin
+  while a network uses it. Then disable the plugin, create the directory,
+  copy all of `/var/lib/net-dhcp` into it (`cp -a`), run
+  `docker plugin set <plugin> state.source=/path`, enable the plugin and
+  create the networks again.
+- Copy all of it because the directory holds more than leases: the lease
+  record, the audit ledger (`audit_log`), the restart tombstones, the
+  secret of `ipv6_iid=stable-privacy` and the options of each network
+  that still exists.
 - A new install starts from the default: append `state.source=/path` to
   `docker plugin install`.
 - Leave `STATE_DIR` at its default. `state.source` moves the host side of
@@ -91,6 +97,9 @@ See Moving the state directory in `docs/reference.md`.
   code-scanning alert is open (#1479, PR #1480).
 - Workflow runs are kept for 30 days (was 7), so merged pull requests
   keep their CI run longer (#1488, PR #1489).
+- The Tested against page of the docs site carries the rows of the lab run
+  on v2.8.1-rc2, Windows included. The README, the docs index and the
+  roadmap list v2.8.1 as released.
 
 ## v2.8.0
 

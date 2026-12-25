@@ -19,7 +19,7 @@ below decide what is in a release; this page follows them.
 | v2.6.1 | released | IPv6 address lifetimes and removal conditions, and the Docker Hub description check | [milestone 41](https://github.com/claymore666/docker-net-dhcp/milestone/41) |
 | v2.7.0 | released | A per-container `client_id` option, the EBUSY error that names the children, and the SLAAC prefix route | [milestone 42](https://github.com/claymore666/docker-net-dhcp/milestone/42) |
 | v2.8.0 | released | An IPAM-mode restart that keeps the address on a server that files leases by MAC, renewal behind a DHCP relay, and an `ipv6_token` option | [milestone 43](https://github.com/claymore666/docker-net-dhcp/milestone/43) |
-| v2.8.1 | planned | Image and Go security updates, and a settable host directory for the plugin's state | [milestone 44](https://github.com/claymore666/docker-net-dhcp/milestone/44) |
+| v2.8.1 | released | Image and Go security updates, and a settable host directory for the plugin's state | [milestone 44](https://github.com/claymore666/docker-net-dhcp/milestone/44) |
 
 ### v2.3.0, released
 
@@ -173,7 +173,7 @@ below decide what is in a release; this page follows them.
   identifier
 - [#1433], a Tested against page with one row per real-server lab cell
 
-### v2.8.1, planned
+### v2.8.1, released
 
 - [#1475], the plugin image requires `busybox`, `busybox-binsh` and
   `ssl_client` at 1.37.0-r32 or newer, which fixes CVE-2026-140044
