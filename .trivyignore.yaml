@@ -16,7 +16,7 @@
 #   vulnerabilities:
 #     - id: CVE-YYYY-NNNNN
 #       # <why this is accepted; which apk package; added in PR #NNN>
-#       statement: "no fixed apk in Alpine 3.24; daemon-side only, not reachable"
+#       statement: "no fixed apk in Alpine 3.25; daemon-side only, not reachable"
 #       expired_at: 2026-09-01
 #
 # No accepted findings at present.
