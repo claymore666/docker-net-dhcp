@@ -949,13 +949,16 @@ func (p *Plugin) registerDHCPManagerIfAbsent(endpointID string, m *dhcpManager) 
 }
 
 // removeDHCPManagerIfSame deletes the entry only if it still holds m, so a failed Start cannot evict a successor
-// registered by a fast Leave and Join (#480).
-func (p *Plugin) removeDHCPManagerIfSame(endpointID string, m *dhcpManager) {
+// registered by a fast Leave and Join (#480). Reports whether it removed m, so recovery only drops an aborted
+// endpoint's claims when it still owns the endpoint (#1498).
+func (p *Plugin) removeDHCPManagerIfSame(endpointID string, m *dhcpManager) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.persistentDHCP[endpointID] == m {
 		delete(p.persistentDHCP, endpointID)
+		return true
 	}
+	return false
 }
 
 func (p *Plugin) takeDHCPManager(endpointID string) (*dhcpManager, bool) {
@@ -1443,7 +1446,10 @@ func (p *Plugin) recoverOneEndpoint(ctx context.Context, containerID, networkID,
 				p.recoveryAbortedContainerGone.Add(1)
 				log.WithError(err).WithFields(fields).
 					Info("recovery: container went away before recovery completed; no persistent client needed")
-				p.removeDHCPManagerIfSame(endpointID, m)
+				if p.removeDHCPManagerIfSame(endpointID, m) {
+					p.releaseClientIDClaim(endpointID)
+					p.releaseIPv6TokenClaim(endpointID)
+				}
 				return
 			}
 			p.recoveryFailed.Add(1)

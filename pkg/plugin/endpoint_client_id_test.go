@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	dContainer "github.com/moby/moby/api/types/container"
 	dNetwork "github.com/moby/moby/api/types/network"
 	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
@@ -294,7 +295,7 @@ func TestRecoverOneEndpoint_RestoresTheClientIDClaim(t *testing.T) {
 	if p.recordCreated(cidNetwork, mac, dhcp.ClientIdentity([]byte("web"))) == "" {
 		t.Fatal("recordCreated wrote no record")
 	}
-	p.docker = &lockedDocker{}
+	p.docker = &lockedDocker{containers: map[string]dContainer.InspectResponse{"ctr-holder": running()}}
 	if _, err := p.recoverOneEndpoint(context.Background(), "ctr-holder", cidNetwork, cidHolderEP, cidMAC,
 		"192.168.99.113/24", "", cidBridge("")); err != nil {
 		t.Fatalf("recoverOneEndpoint: %v", err)
@@ -314,7 +315,7 @@ func TestRecoverOneEndpoint_ANetworkClientIDStaysShared(t *testing.T) {
 	if p.recordCreated(cidNetwork, mac, dhcp.ClientIdentity([]byte("netwide"))) == "" {
 		t.Fatal("recordCreated wrote no record")
 	}
-	p.docker = &lockedDocker{}
+	p.docker = &lockedDocker{containers: map[string]dContainer.InspectResponse{"ctr-holder": running()}}
 	if _, err := p.recoverOneEndpoint(context.Background(), "ctr-holder", cidNetwork, cidHolderEP, cidMAC,
 		"192.168.99.113/24", "", cidBridge("netwide")); err != nil {
 		t.Fatalf("recoverOneEndpoint: %v", err)

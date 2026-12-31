@@ -256,6 +256,7 @@ func TestNetworkOptions_RefuseANetworkLevelIPv6Token(t *testing.T) {
 // tokenInspect is a container whose endpoint Docker stored with the given driver options.
 func tokenInspect(endpointID string, driverOpts map[string]string) dContainer.InspectResponse {
 	return dContainer.InspectResponse{
+		State:  &dContainer.State{Running: true, Status: "running", Pid: 4242},
 		Config: &dContainer.Config{Hostname: "web"},
 		NetworkSettings: &dContainer.NetworkSettings{Networks: map[string]*dNetwork.EndpointSettings{
 			"other": {EndpointID: "ep-elsewhere", DriverOpts: map[string]string{"ipv6_token": "::99"}},
@@ -267,8 +268,10 @@ func tokenInspect(endpointID string, driverOpts map[string]string) dContainer.In
 func TestRecoverOneEndpoint_ReadsTheTokenDockerStoredAndRestoresTheClaim(t *testing.T) {
 	p := cidPlugin(t, tokBridge("slaac"))
 	p.awaitTimeout = time.Minute
-	p.docker = &lockedDocker{containers: map[string]dContainer.InspectResponse{
-		"ctr-holder": tokenInspect(cidHolderEP, map[string]string{"IPV6_TOKEN": "::53"}),
+	p.docker = &blockingInspectDocker{fakeDocker: fakeDocker{
+		containerResult: map[string]dContainer.InspectResponse{
+			"ctr-holder": tokenInspect(cidHolderEP, map[string]string{"IPV6_TOKEN": "::53"}),
+		},
 	}}
 	if _, err := p.recoverOneEndpoint(context.Background(), "ctr-holder", cidNetwork, cidHolderEP, cidMAC,
 		"192.168.99.113/24", "", tokBridge("slaac")); err != nil {

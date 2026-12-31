@@ -6,6 +6,7 @@ package plugin
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -16,6 +17,8 @@ import (
 	dNetwork "github.com/moby/moby/api/types/network"
 
 	"encoding/json"
+
+	"github.com/claymore666/docker-net-dhcp/v2/pkg/dhcp"
 )
 
 func notFoundErr() error {
@@ -170,6 +173,44 @@ func TestRecoverOneEndpoint_RunningContainerIsAFailure(t *testing.T) {
 	}
 	if got := p.recoveryAbortedContainerGone.Load(); got != 0 {
 		t.Errorf("recoveryAbortedContainerGone: got %d, want 0", got)
+	}
+}
+
+func TestRecoverOneEndpoint_ExitedContainerReleasesRestoredClaims(t *testing.T) {
+	mac, _ := net.ParseMAC(cidMAC)
+	opts := DHCPNetworkOptions{Mode: ModeBridge, Bridge: "br-cid-none", IPv6Mode: "slaac"}
+	p := cidPlugin(t, opts)
+	if p.recordCreated(cidNetwork, mac, dhcp.ClientIdentity([]byte("web"))) == "" {
+		t.Fatal("recordCreated wrote no record")
+	}
+	ctr := tokenInspect(cidHolderEP, map[string]string{"ipv6_token": "::53"})
+	ctr.State = stopped("exited").State
+	p.docker = &fakeDocker{
+		inspectResult:   map[string]dNetwork.Inspect{cidNetwork: {}},
+		containerResult: map[string]dContainer.InspectResponse{"ctr-holder": ctr},
+	}
+	p.awaitTimeout = 150 * time.Millisecond
+	if _, err := p.recoverOneEndpoint(t.Context(), "ctr-holder", cidNetwork, cidHolderEP, cidMAC,
+		"192.168.99.113/24", "", opts); err != nil {
+		t.Fatalf("recoverOneEndpoint: %v", err)
+	}
+
+	deadline := time.Now().Add(10 * time.Second)
+	for p.recoveryAbortedContainerGone.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := p.recoveryAbortedContainerGone.Load(); got != 1 {
+		t.Fatalf("recoveryAbortedContainerGone = %d, want 1", got)
+	}
+	p.mu.Lock()
+	_, cidHeld := p.clientIDClaims[cidHolderEP]
+	_, tokHeld := p.ipv6TokenClaims[cidHolderEP]
+	p.mu.Unlock()
+	if cidHeld {
+		t.Error("the exited container's recovered client_id claim is still held")
+	}
+	if tokHeld {
+		t.Error("the exited container's recovered ipv6_token claim is still held")
 	}
 }
 
